@@ -6,9 +6,7 @@ A walkable, 1:1 stylised **York University Keele Campus** in your browser. Wande
 
 ## Promo Video
 
-[![Watch York Simulator promo video](og.jpg)](https://github.com/DannyyyL/york-simulator/raw/main/york-simulator-promo.mp4)
-
-> [Watch / download `york-simulator-promo.mp4`](york-simulator-promo.mp4)
+https://github.com/user-attachments/assets/a36d7d07-cfce-4902-a60a-a46082b72228
 
 ## Run Locally
 
