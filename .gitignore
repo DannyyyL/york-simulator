@@ -1,0 +1,18 @@
+# build output and debug captures
+dist/
+.snaps/
+# raw LiDAR downloads (~800 MB): re-fetch with tools/lidar_fetch.py; the baked results in data/ and data/pack/ are committed
+data/lidar/raw/
+*.npz
+*.laz
+# local
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+.env*
+.vercel
+
+.wrangler/
+.dev.vars
+data/roofs-preview-*.png

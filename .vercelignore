@@ -1,0 +1,9 @@
+# only tools/build.mjs's inputs are needed: index.html, src/, vendor/three, data/pack
+dist/
+.snaps/
+labs/
+docs/
+worker/
+data/lidar/
+data/styles/
+data/stanford-osm.json

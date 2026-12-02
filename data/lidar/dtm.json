@@ -1,0 +1,13 @@
+{
+ "x0": -1400.0,
+ "z0": -1400.0,
+ "d": 2.0,
+ "nx": 1401,
+ "nz": 1401,
+ "format": "float32 little-endian, row-major, rows along +z; value[j*nx+i] at (x0+i*d, z0+j*d)",
+ "min": 165.13,
+ "max": 224.28,
+ "measured_frac": 1.0,
+ "datum": "CGVD2013 orthometric elevation (m) from NRCan HRDEM TRCA-GTA_2023-1m.",
+ "origin_ground": 200.31
+}

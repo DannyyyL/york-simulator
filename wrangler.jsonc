@@ -1,0 +1,33 @@
+// Cloudflare Worker + static assets. `npm run deploy` builds dist/ and publishes both. See README "Deploying".
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "york-simulator",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "CAMPUS", "class_name": "Campus" }] },
+  // SQLite-backed classes: the only kind on the Workers Free plan. A Room stores nothing; Campus holds sign-in codes (as HMACs) and notes.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Campus"] }],
+  // Per-address limits (worker/index.js). namespace_id is any integer unique in the account; nothing to create first.
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "7101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_WS", "namespace_id": "7102", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_WRITE", "namespace_id": "7103", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "7104", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Sign-in mail, either of (README "Going live"):
+  //   Cloudflare Email Service: onboard the domain for sending, then uncomment the next line.
+  //   Resend: `npx wrangler secret put RESEND_API_KEY`.
+  // "send_email": [{ "name": "EMAIL" }],
+  // Custom domain (optional later): add "routes" once you own a domain on Cloudflare. For $0 launch, workers.dev serves the site directly.
+  "workers_dev": true,
+  // Workers Logs: console output kept a few days, searchable in the dashboard (Workers > stanford-simulator > Logs). The chat
+  // log lines ({"ev":"chat"}) and sign-ins ({"ev":"signin"}) are what moderation reads; BANNED takes the u ids found there.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // Secrets are not here: `npx wrangler secret put SESSION_SECRET`. DEV_AUTH lives only in .dev.vars.
+  "vars": { "ALLOWED_ORIGINS": "", "MAIL_FROM": "York Simulator <login@yorksimulator.ca>" }
+}
