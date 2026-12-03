@@ -1,133 +1,225 @@
 // Hand-built York University (Keele Campus) architectural links & details.
 
-// Enclosed indoor corridor linking Behavioural Sciences (w29003236) and First Student Centre (w29003676).
-// Blocks squeezing past outside between the buildings while keeping the central indoor hallway open and walkable.
+// Glass-enclosed east-to-west connecting link between Behavioural Sciences (w29003236, west)
+// and First Student Centre (w29003676, east), matching 84 York Blvd.
+// Spans east-to-west with glazed north/south curtain walls, arched skylight roof, open central
+// north-south walkthrough portals, and building entrance double doors into BSB and 1SC.
 export const bsbFirstStudentCorridor = {
   name: 'bsb-1sc-corridor',
   replaces: [],
   build(ctx) {
-    const { THREE, scene, styleMat, heightAt } = ctx;
+    const { THREE, scene, U, FOG, styleMat, heightAt } = ctx;
     const CX = -128.9, CZ = -32.3;
-    const TX = 0.3020, TZ = 0.9533; // unit vector SSE along corridor axis
-    const HALF_L = 13.0;             // total 26 m: north (-132.8,-44.7) to south (-125.0,-19.9), passes through (-126.4,-23.5)
-    const WALL_IN = 2.6;             // clear hallway width = 5.2 m (x in [-2.6, +2.6])
-    const WING_L = -8.8, WING_R = 9.4; // embeds >= 2.2 m inside both BSB and 1SC exterior walls
+    const TX = 0.3020, TZ = 0.9533; // local +Z = SSE (toward York Blvd)
+    const RX = TZ, RZ = -TX;        // local +X = ENE (toward First Student Centre)
 
-    const nx = -HALF_L * TX + CX, nz = -HALF_L * TZ + CZ;
-    const sx = HALF_L * TX + CX, sz = HALF_L * TZ + CZ;
-    const yNorthGround = heightAt(nx, nz), ySouthGround = heightAt(sx, sz);
-    let maxMidClear = 0.08;
-    for (let k = -HALF_L; k <= HALF_L; k += 2) {
-      const u = (k + HALF_L) / (HALF_L * 2);
-      const px = CX + k * TX, pz = CZ + k * TZ;
-      const interp = yNorthGround * (1 - u) + ySouthGround * u;
-      maxMidClear = Math.max(maxMidClear, heightAt(px, pz) - interp + 0.07);
+    // East-west span between BSB east wall (lx ≈ -6.09) and 1SC front west wall (lx ≈ +5.97)
+    const X_WEST = -6.12;           // BSB exterior face
+    const X_EAST = 5.98;            // 1SC exterior face (front bay, lz ∈ [4.72, 14.59])
+    const X_EMBED_W = -6.75;        // roof/fascia embed into BSB
+    const X_EMBED_E = 6.60;         // roof/fascia embed into 1SC
+    const X_MID = (X_WEST + X_EAST) / 2;
+    const SPAN_W = X_EAST - X_WEST; // ~12.10 m east-west
+
+    // Shallow north-south depth positioned forward toward Vari Hall / York Blvd (1SC front facade is at lz ≈ +14.59)
+    const Z_NORTH = 6.2;
+    const Z_SOUTH = 12.6;
+    const Z_MID = (Z_NORTH + Z_SOUTH) / 2; // +9.4
+    const DEPTH = Z_SOUTH - Z_NORTH;       // 6.4 m north-south
+
+    // Open central north-south walkthrough doorway (no mesh triangles inside so player walks freely)
+    const DOOR_CX = -0.07;
+    const DOOR_HALF_W = 1.75;       // 3.5 m wide clear opening
+    const DOOR_L = DOOR_CX - DOOR_HALF_W;
+    const DOOR_R = DOOR_CX + DOOR_HALF_W;
+
+    // Sample terrain across the footprint so the terrazzo floor sits cleanly above ground
+    let minG = Infinity, maxG = -Infinity;
+    for (let lx = X_WEST; lx <= X_EAST; lx += 2.2) {
+      for (let lz = Z_NORTH; lz <= Z_SOUTH; lz += 1.6) {
+        const wx = CX + lx * RX + lz * TX;
+        const wz = CZ + lx * RZ + lz * TZ;
+        const h = heightAt(wx, wz);
+        if (h < minG) minG = h;
+        if (h > maxG) maxG = h;
+      }
     }
-    const yNorth = yNorthGround + maxMidClear, ySouth = ySouthGround + maxMidClear;
-    const yFloorMid = (yNorth + ySouth) / 2;
-    const slopeAngle = -Math.atan2(ySouth - yNorth, HALF_L * 2);
-    const yBase = Math.min(yNorthGround, ySouthGround) - 1.5;
-    const yCeil = Math.max(yNorth, ySouth) + 4.15;
-    const yRoofTop = yCeil + 0.95;
-    const wallH = yRoofTop - yBase;
-    const wallCy = (yBase + yRoofTop) / 2;
+    const yFloor = maxG + 0.06;
+    const yBase = minG - 0.8;
+    const yTransom = yFloor + 2.48; // clear walkthrough doorway headroom
+    const yEave = yFloor + 3.68;    // top of glass curtain wall
+    const yFasciaTop = yEave + 0.44;// anodized silver roof fascia top
 
     const g = new THREE.Group();
     g.name = 'bsb-1sc-corridor';
     g.position.set(CX, 0, CZ);
     g.rotation.y = Math.atan2(TX, TZ);
 
-    const concreteMat = styleMat('#cbc4b6', '#dcd6c8', yBase, yRoofTop);
-    const roofCapMat = styleMat('#9e978b', '#b5aea2', yCeil, yRoofTop);
-    const interiorMat = styleMat('#ded8cd', '#ece7de', yBase, yCeil, { shadeScale: 0.4 });
-    const ceilMat = styleMat('#eae6de', '#f2efe8', yCeil - 0.1, yCeil + 0.1, { shadeScale: 0.3 });
-    const darkMetalMat = styleMat('#2f343c', '#454b54', yBase, yRoofTop);
-    const glassMat = styleMat('#2c3e4d', '#4f6d82', yBase, yRoofTop);
-    const floorMat = styleMat('#d4cdc0', '#dfd9cc', yBase, yFloorMid + 0.2, { shadeScale: 0.35 });
-    const floorEdgeMat = styleMat('#6d685e', '#7d776d', yBase, yFloorMid + 0.2, { shadeScale: 0.35 });
-    const lightMat = styleMat('#fff7e4', '#ffffff', yCeil - 0.15, yCeil + 0.05, { shadeScale: 0.08, nightGlow: '#ffe5b0' });
-    const yorkRedMat = styleMat('#a60d26', '#c8102e', yBase, yCeil, { shadeScale: 0.35 });
+    // Materials: bright anodized silver aluminum framing, stylized translucent glass, warm terrazzo floor
+    const alumMat = styleMat('#b8bec6', '#d6dce3', yBase, yFasciaTop + 1.0);
+    const alumDarkMat = styleMat('#58606b', '#767f8c', yBase, yFasciaTop + 1.0);
+    const fasciaMat = styleMat('#a8afb8', '#c6cdd6', yEave, yFasciaTop + 0.4);
+    const floorMat = styleMat('#d4cdc1', '#e2dcd1', yBase, yFloor + 0.2, { shadeScale: 0.35 });
+    const floorBorderMat = styleMat('#7a756c', '#918b81', yBase, yFloor + 0.2, { shadeScale: 0.35 });
+    const doorGlassMat = styleMat('#273948', '#446278', yFloor, yEave, { shadeScale: 0.45 });
+    const lightMat = styleMat('#fff6e2', '#ffffff', yEave - 0.1, yEave + 0.1, { shadeScale: 0.08, nightGlow: '#ffe5b0' });
+    const yorkRedMat = styleMat('#a60d26', '#c8102e', yFloor, yEave, { shadeScale: 0.35 });
 
-    const box = (w, h, d, x, y, z, mat, rx = 0) => {
+    // Translucent exterior architectural glass (sky-tinted, fog-aware, matches Genshin/BotW shading)
+    const glassMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: { ...U },
+      vertexShader: /* glsl */`
+        varying vec3 vWorld, vN;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorld = wp.xyz;
+          vN = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }`,
+      fragmentShader: /* glsl */`${FOG}
+        uniform vec3 uLightDir, uSkyTop, uSunTint;
+        uniform float uNight;
+        varying vec3 vWorld, vN;
+        void main() {
+          vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+          vec3 v = normalize(cameraPosition - vWorld);
+          float fres = pow(1.0 - abs(dot(n, v)), 2.2);
+          float ndl = max(0.0, dot(n, uLightDir));
+          vec3 base = mix(vec3(0.46, 0.58, 0.66), uSkyTop * 0.72 + vec3(0.28), 0.42);
+          base += uSunTint * (ndl * 0.16 + fres * 0.18);
+          base *= mix(1.0, 0.42, uNight);
+          float alpha = mix(0.28, 0.56, fres);
+          gl_FragColor = vec4(applyFog(base, vWorld), alpha);
+        }`,
+    });
+
+    const box = (w, h, d, x, y, z, mat) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z);
-      if (rx) m.rotation.x = rx;
       g.add(m);
       return m;
     };
 
-    // 1. Walkable terrazzo hallway floor slab (slopes smoothly between north and south portal grades)
-    box(WALL_IN * 2 + 0.3, 0.28, HALF_L * 2 + 0.4, 0, yFloorMid - 0.14, 0, floorMat, slopeAngle);
-    for (const s of [-1, 1]) {
-      box(0.22, 0.285, HALF_L * 2 + 0.4, s * (WALL_IN - 0.12), yFloorMid - 0.14, 0, floorEdgeMat, slopeAngle);
+    // 1. Terrazzo floor slab + subtle apron foundation
+    box(SPAN_W + 0.6, yFloor - yBase, DEPTH + 0.2, X_MID, (yBase + yFloor) / 2, Z_MID, floorMat);
+    for (const zEdge of [Z_NORTH + 0.12, Z_SOUTH - 0.12]) {
+      box(SPAN_W + 0.2, 0.03, 0.22, X_MID, yFloor + 0.015, zEdge, floorBorderMat);
     }
 
-    // 2. Solid sealing wings embedding into Behavioural Sciences (west, -X) and First Student Centre (east, +X)
-    const wWidth = -WALL_IN - WING_L;
-    box(wWidth, wallH, HALF_L * 2, WING_L + wWidth / 2, wallCy, 0, concreteMat);
-    const eWidth = WING_R - WALL_IN;
-    box(eWidth, wallH, HALF_L * 2, WALL_IN + eWidth / 2, wallCy, 0, concreteMat);
+    // 2. North & South glazed exterior curtain walls (with open central walkthrough portals)
+    const wallH = yEave - yFloor;
+    const transomH = yEave - yTransom;
+    const kickH = 0.20;
+    const lowerGlassH = yTransom - (yFloor + kickH);
 
-    // 3. Full-span roof & interior ceiling soffit (open underneath for x in [-2.6, +2.6])
-    const roofW = WING_R - WING_L;
-    const roofCx = (WING_L + WING_R) / 2;
-    box(roofW, yRoofTop - yCeil, HALF_L * 2 + 0.5, roofCx, (yCeil + yRoofTop) / 2, 0, concreteMat);
-    box(roofW - 0.4, 0.08, HALF_L * 2 + 0.2, roofCx, yRoofTop + 0.04, 0, roofCapMat);
-    box(WALL_IN * 2 + 0.04, 0.08, HALF_L * 2, 0, yCeil - 0.03, 0, ceilMat);
+    // Helper to build a glazed storefront bay spanning [x0, x1] at z
+    const buildGlazedSpan = (x0, x1, z) => {
+      const w = x1 - x0;
+      if (w < 0.2) return;
+      const cx = (x0 + x1) / 2;
+      // Kickplate, transom rail, and top head rail
+      box(w, kickH, 0.12, cx, yFloor + kickH / 2, z, alumMat);
+      box(w, 0.10, 0.14, cx, yTransom, z, alumMat);
+      box(w, 0.12, 0.14, cx, yEave - 0.06, z, alumMat);
+      // Translucent glass panes (lower + transom)
+      box(w - 0.08, lowerGlassH - 0.06, 0.04, cx, yFloor + kickH + lowerGlassH / 2, z, glassMat);
+      box(w - 0.08, transomH - 0.12, 0.04, cx, yTransom + transomH / 2, z, glassMat);
+      // Vertical aluminum mullions (~1.45 m bay spacing)
+      const nBays = Math.max(1, Math.round(w / 1.45));
+      for (let i = 0; i <= nBays; i++) {
+        const mx = x0 + (w * i) / nBays;
+        box(0.09, wallH, 0.14, mx, yFloor + wallH / 2, z, alumMat);
+      }
+    };
 
-    // 4. Interior hallway finish panels, baseboards, pilasters & warm LED light strips
-    const zSteps = [-10, -5, 0, 5, 10];
-    for (const z of zSteps) {
-      box(0.75, 0.06, 2.5, 0, yCeil - 0.07, z, lightMat);
+    for (const zFace of [Z_NORTH, Z_SOUTH]) {
+      // Left and right flanking glass curtain walls
+      buildGlazedSpan(X_WEST, DOOR_L, zFace);
+      buildGlazedSpan(DOOR_R, X_EAST, zFace);
+
+      // Central open walkthrough doorway: side jambs + transom bar + overhead glazed transom (clear below yTransom!)
+      const doorW = DOOR_R - DOOR_L;
+      box(0.13, wallH, 0.18, DOOR_L, yFloor + wallH / 2, zFace, alumMat);
+      box(0.13, wallH, 0.18, DOOR_R, yFloor + wallH / 2, zFace, alumMat);
+      box(doorW + 0.12, 0.12, 0.18, DOOR_CX, yTransom, zFace, alumMat);
+      box(doorW + 0.12, 0.12, 0.18, DOOR_CX, yEave - 0.06, zFace, alumMat);
+      box(doorW - 0.08, transomH - 0.12, 0.04, DOOR_CX, yTransom + transomH / 2, zFace, glassMat);
+      // Transom vertical dividers above the open doorway
+      box(0.08, transomH, 0.14, DOOR_CX, yTransom + transomH / 2, zFace, alumMat);
     }
-    for (const s of [-1, 1]) {
-      const wx = s * (WALL_IN - 0.02);
-      const localMidY = (yFloorMid + yCeil) / 2;
-      const intH = yCeil - yFloorMid + 0.4;
-      box(0.06, intH, HALF_L * 2 - 0.1, wx, localMidY, 0, interiorMat);
-      box(0.09, 0.24, HALF_L * 2 - 0.1, s * (WALL_IN - 0.03), yFloorMid + 0.1, 0, darkMetalMat, slopeAngle);
-      for (let z = -12; z <= 12; z += 4.8) {
-        box(0.14, intH, 0.24, s * (WALL_IN - 0.05), localMidY, z, darkMetalMat);
+
+    // 3. Roof fascia & arched east-to-west glazed barrel-vault skylight (as in 84 York Blvd photo)
+    const fullW = X_EMBED_E - X_EMBED_W;
+    const fullCx = (X_EMBED_W + X_EMBED_E) / 2;
+    // Perimeter fascia beams (south & north eaves) + interior edge soffits
+    for (const zEdge of [Z_NORTH, Z_SOUTH]) {
+      box(fullW, yFasciaTop - yEave, 0.28, fullCx, (yEave + yFasciaTop) / 2, zEdge, fasciaMat);
+      box(fullW, 0.06, 0.34, fullCx, yFasciaTop + 0.03, zEdge, alumDarkMat);
+    }
+    // Flat edge soffits bordering the central skylight opening
+    const soffitD = 1.05;
+    box(fullW, 0.16, soffitD, fullCx, yEave + 0.08, Z_NORTH + soffitD / 2, alumMat);
+    box(fullW, 0.16, soffitD, fullCx, yEave + 0.08, Z_SOUTH - soffitD / 2, alumMat);
+    // Warm interior ceiling light strips along the north & south soffits
+    for (const zLight of [Z_NORTH + soffitD * 0.55, Z_SOUTH - soffitD * 0.55]) {
+      for (let lx = X_WEST + 2.0; lx <= X_EAST - 1.8; lx += 3.2) {
+        box(1.6, 0.05, 0.18, lx, yEave - 0.02, zLight, lightMat);
       }
     }
 
-    // 5. Blocked interior double-door vestibules into Behavioural Sciences (-X, z = -2.2) & First Student Centre (+X, z = +2.2)
-    for (const [s, zDoor] of [[-1, -2.2], [1, 2.2]]) {
-      const floorAtDoor = yFloorMid - Math.tan(slopeAngle) * zDoor;
-      const frameH = 2.65, frameW = 2.5;
-      // Dark anodized perimeter frame & transom sign header (BSB / First Student Centre)
-      box(0.14, frameH, frameW, s * (WALL_IN - 0.05), floorAtDoor + frameH / 2, zDoor, darkMetalMat);
-      // Tinted closed glass leaves
-      box(0.16, 2.18, frameW - 0.26, s * (WALL_IN - 0.05), floorAtDoor + 1.12, zDoor, glassMat);
-      // Center mullion meeting stile + push bars (visually locked/closed interior doors)
-      box(0.19, 2.22, 0.08, s * (WALL_IN - 0.05), floorAtDoor + 1.12, zDoor, darkMetalMat);
-      box(0.21, 0.05, frameW - 0.42, s * (WALL_IN - 0.05), floorAtDoor + 1.04, zDoor, darkMetalMat);
-      // York Red doorway header stripe
-      box(0.16, 0.24, frameW - 0.12, s * (WALL_IN - 0.05), floorAtDoor + frameH - 0.16, zDoor, yorkRedMat);
-    }
+    // Gently arched translucent skylight barrel vault running east-to-west
+    const vaultSpan = DEPTH - soffitD * 2 + 0.25; // ~4.55 m north-south chord
+    const vaultRise = 0.68;
+    const vaultR = (vaultRise * vaultRise + (vaultSpan / 2) * (vaultSpan / 2)) / (2 * vaultRise);
+    const halfTheta = Math.asin((vaultSpan / 2) / vaultR);
+    const vaultCenterY = yFasciaTop - 0.06 - (vaultR - vaultRise);
 
-    // 6. North & South open walkable entry portals + flanking glazed wing facades
-    const portalClearTop = Math.max(yNorth, ySouth) + 3.35;
-    for (const end of [-1, 1]) {
-      const zEnd = end * HALF_L;
-      const floorEnd = end < 0 ? yNorth : ySouth;
-      // Open portal frame posts + glazed overhead transom (leaves x in [-2.52, +2.52] open!)
-      for (const s of [-1, 1]) {
-        box(0.22, yCeil - floorEnd + 0.5, 0.28, s * (WALL_IN - 0.05), (floorEnd - 0.5 + yCeil) / 2, zEnd, darkMetalMat);
-      }
-      if (yCeil > portalClearTop) {
-        box(WALL_IN * 2 + 0.1, yCeil - portalClearTop, 0.24, 0, (portalClearTop + yCeil) / 2, zEnd, glassMat);
-        box(WALL_IN * 2 + 0.2, 0.14, 0.3, 0, portalClearTop, zEnd, darkMetalMat);
-        box(WALL_IN * 2 + 0.2, 0.22, 0.3, 0, yCeil + 0.48, zEnd, yorkRedMat);
-      }
-      // Exterior glazing accents on the flanking wing faces visible from outside
-      for (const [gx, gw] of [[-4.3, 2.6], [4.3, 2.6]]) {
-        const gh = yCeil - floorEnd - 0.55;
-        if (gh > 0.8) {
-          box(gw, gh, 0.12, gx, floorEnd + 0.35 + gh / 2, zEnd + end * 0.02, glassMat);
-          box(gw + 0.18, 0.12, 0.18, gx, floorEnd + 0.35, zEnd + end * 0.04, darkMetalMat);
-        }
-      }
+    const vaultGeo = new THREE.CylinderGeometry(
+      vaultR, vaultR, fullW - 0.1, 14, 1, true,
+      Math.PI / 2 - halfTheta, halfTheta * 2
+    );
+    vaultGeo.rotateZ(Math.PI / 2); // cylinder axis along X (east-to-west), arch crests at +Y
+    const vaultMesh = new THREE.Mesh(vaultGeo, glassMat);
+    vaultMesh.position.set(fullCx, vaultCenterY, Z_MID);
+    g.add(vaultMesh);
+
+    // Silver aluminum skylight ribs spanning north-south over the arched vault
+    const ribGeo = new THREE.CylinderGeometry(
+      vaultR + 0.035, vaultR + 0.035, 0.10, 14, 1, true,
+      Math.PI / 2 - halfTheta, halfTheta * 2
+    );
+    ribGeo.rotateZ(Math.PI / 2);
+    for (let lx = X_WEST + 0.3; lx <= X_EAST - 0.2; lx += 1.65) {
+      const rib = new THREE.Mesh(ribGeo, alumMat);
+      rib.position.set(lx, vaultCenterY, Z_MID);
+      g.add(rib);
+    }
+    // Longitudinal ridge bar along the apex of the barrel vault
+    box(fullW, 0.09, 0.12, fullCx, yFasciaTop - 0.06 + vaultRise + 0.02, Z_MID, alumMat);
+
+    // 4. Building entrance double doors at the West (BSB) and East (1SC) ends of the link
+    for (const [side, xWall] of [[-1, X_WEST], [1, X_EAST]]) {
+      const inward = -side; // points into corridor interior
+      const xFrame = xWall + inward * 0.08;
+      const doorW = 2.65;
+      const doorH = 2.42;
+      const fullDoorH = yEave - yFloor;
+
+      // Perimeter aluminum frame + full-height sidelight framing flanking the building entrance
+      box(0.16, fullDoorH, doorW + 0.28, xFrame, yFloor + fullDoorH / 2, Z_MID, alumMat);
+      // Dark glazed double door leaves (visually closed building entrance)
+      box(0.18, doorH - 0.14, doorW - 0.18, xFrame + inward * 0.02, yFloor + (doorH - 0.14) / 2 + 0.07, Z_MID, doorGlassMat);
+      // Glazed transom above building entrance doors
+      box(0.18, transomH - 0.16, doorW - 0.18, xFrame + inward * 0.02, yTransom + transomH / 2, Z_MID, doorGlassMat);
+      // Horizontal transom rail, center meeting stile, and push bars
+      box(0.20, 0.10, doorW + 0.12, xFrame + inward * 0.03, yTransom, Z_MID, alumMat);
+      box(0.21, doorH, 0.08, xFrame + inward * 0.03, yFloor + doorH / 2, Z_MID, alumMat);
+      box(0.23, 0.06, doorW - 0.38, xFrame + inward * 0.05, yFloor + 1.04, Z_MID, alumMat);
+      // Subtle York Red entrance header accent above transom
+      box(0.19, 0.20, doorW + 0.08, xFrame + inward * 0.03, yEave - 0.14, Z_MID, yorkRedMat);
     }
 
     scene.add(g);
@@ -194,8 +286,9 @@ export const yorkCampusLandmarks = {
       });
     };
 
-    // 1. Vari Hall: iconic horizontal-banded sandstone/limestone rotunda, engraved limestone portal tablet,
-    //    flanking glass atrium bridges, banded wing portal screens, teal conical dome, bollards & light columns.
+    // 1. Vari Hall: iconic horizontal-banded buff-brick & limestone rotunda, recessed Indiana limestone portal tablet
+    //    with brass "VARI HALL" lettering, flanking 3-story glass atrium bridges, 2-bay (3-pier) banded wing portal
+    //    screens, standing-seam verdigris copper conical dome, bollards, disk-canopy light columns & wayfinding sign.
     {
       const vx = -132.25, vz = 43.75; // exact OSM rotunda circle center (error < 3 cm)
       const yG = heightAt(-118.5, 39.5);
@@ -205,120 +298,168 @@ export const yorkCampusLandmarks = {
       // Local +Z = ENE toward York Blvd (0.955, -0.296); +X = North (right); -X = South (left)
       vh.rotation.y = Math.atan2(0.955, -0.296);
 
-      const ochreMat = styleMat('#c9ab74', '#d8bd89', yG, yG + 11);
-      const creamMat = styleMat('#dcd4c4', '#ece5d6', yG, yG + 11);
-      const darkTrim = styleMat('#2d3138', '#424750', yG, yG + 14);
-      const bronzeCap = styleMat('#383634', '#504d49', yG + 10, yG + 14);
-      const tealMat = styleMat('#276c63', '#419d90', yG + 13, yG + 19);
-      const metalMat = styleMat('#9aa1a8', '#c6ccd2', yG, yG + 19);
-      const glassMat = styleMat('#2a4156', '#4d708f', yG, yG + 13);
-      const lobbyBackMat = styleMat('#4d4942', '#696256', yG, yG + 10, { shadeScale: 0.35, nightGlow: '#594226' });
-      const concColMat = styleMat('#b9b4aa', '#d1ccc2', yG, yG + 5);
+      const ochreMat = styleMat('#d4b679', '#e2c58a', yG, yG + 11);
+      const limestoneMat = styleMat('#d6d2c8', '#e5e1d7', yG, yG + 11);
+      const darkTrim = styleMat('#2b2d32', '#40434a', yG, yG + 14);
+      const bronzeCap = styleMat('#2a2320', '#3f3530', yG + 10, yG + 14);
+      const metalMat = styleMat('#9ea5ac', '#c8ced4', yG, yG + 19);
+      const glassMat = styleMat('#283d50', '#4a6b88', yG, yG + 13);
+      const atriumGlassMat = styleMat('#283d50', '#4a6b88', yG, yG + 13, { nightGlow: '#2b2013' });
+      const lobbyBackMat = styleMat('#46423c', '#615b52', yG, yG + 10, { shadeScale: 0.35, nightGlow: '#483520' });
+      const concColMat = styleMat('#c4c0b7', '#d8d4cb', yG, yG + 10);
+      const slabMat = styleMat('#c4c0b8', '#d6d2ca', yG, yG + 10);
       const bollardMat = styleMat('#8b8d90', '#a7a9ac', yG, yG + 1);
       const soilMat = styleMat('#3d3228', '#524336', yG, yG + 0.6);
-      const shrubDark = styleMat('#254624', '#396634', yG, yG + 2.6);
-      const shrubBright = styleMat('#3f6b2e', '#659642', yG, yG + 2.6);
-      const shrubAccent = styleMat('#6b3b2c', '#94523b', yG, yG + 1.4);
+      const shrubDark = styleMat('#234222', '#365f32', yG, yG + 2.6);
+      const shrubBright = styleMat('#3b642c', '#5e8c3e', yG, yG + 2.6);
+      const blossomMat = styleMat('#dad6c9', '#f0ece0', yG, yG + 1.4);
+      const treeGoldMat = styleMat('#a6782a', '#cca03c', yG, yG + 6);
+      const treeOliveMat = styleMat('#5c6e2c', '#7e943c', yG, yG + 6);
+      const trunkMat = styleMat('#5a4636', '#765e4a', yG, yG + 5);
+      const signWhiteMat = styleMat('#e4e2dc', '#f5f4f0', yG, yG + 4, { shadeScale: 0.35 });
 
-      // 1a. Striped sandstone/limestone rotunda drum with 4 columns of recessed square punch windows per side
+      // 1a. Striped buff-brick & pale-limestone rotunda drum (10 bands, 3x3 recessed punch windows per side)
       const drumC = document.createElement('canvas');
       drumC.width = 1024; drumC.height = 512;
       const dc = drumC.getContext('2d');
-      dc.fillStyle = '#cfaf76'; dc.fillRect(0, 0, 1024, 512);
-      // Alternating cream limestone horizontal bands
-      for (let i = 0; i < 9; i++) {
-        const y = 18 + i * 56;
-        dc.fillStyle = '#e5dfd0';
-        dc.fillRect(0, y, 1024, 19);
-        dc.fillStyle = 'rgba(92,76,54,0.16)';
-        dc.fillRect(0, y + 19, 1024, 2);
+      dc.fillStyle = '#d7b97c'; dc.fillRect(0, 0, 1024, 512);
+      // Subtle horizontal brick course lines across buff-brick field
+      dc.fillStyle = 'rgba(130,104,64,0.10)';
+      for (let y = 0; y < 512; y += 6) dc.fillRect(0, y, 1024, 1);
+      // 10 crisp cool pale-grey limestone horizontal bands
+      const bandStep = 512 / 10;
+      for (let i = 0; i < 10; i++) {
+        const y = Math.round(i * bandStep + 14);
+        dc.fillStyle = '#dcd9d0';
+        dc.fillRect(0, y, 1024, 15);
+        dc.fillStyle = 'rgba(92,84,72,0.16)';
+        dc.fillRect(0, y + 15, 1024, 2);
         dc.fillRect(0, y - 1, 1024, 1);
       }
-      // Subtle vertical ashlar masonry lines
-      dc.strokeStyle = 'rgba(110,92,68,0.10)'; dc.lineWidth = 1;
-      for (let x = 0; x < 1024; x += 28) { dc.beginPath(); dc.moveTo(x, 0); dc.lineTo(x, 512); dc.stroke(); }
-      // Recessed dark square punch windows flanking the central portal tablet
-      const punchCols = [0.16, 0.23, 0.30, 0.36, 0.64, 0.70, 0.77, 0.84];
-      const punchRows = [0.22, 0.36, 0.50, 0.64, 0.78];
+      // 3 columns x 3 rows of tiny dark-framed square punch windows per side (middle/lower-middle brick courses; top 3 bands solid)
+      const punchCols = [0.18, 0.255, 0.33, 0.67, 0.745, 0.82];
+      const punchRows = [0.445, 0.545, 0.645];
       for (const u of punchCols) {
         for (const v of punchRows) {
-          const px = u * 1024 - 6, py = v * 512 - 6;
-          dc.fillStyle = '#3d3730'; dc.fillRect(px - 2, py - 2, 16, 14);
-          dc.fillStyle = '#24313d'; dc.fillRect(px, py, 12, 10);
+          const px = Math.round(u * 1024) - 5, py = Math.round(v * 512) - 5;
+          dc.fillStyle = '#47423c'; dc.fillRect(px - 2, py - 2, 13, 13);
+          dc.fillStyle = '#1e2832'; dc.fillRect(px, py, 9, 9);
+          dc.fillStyle = '#d4d0c6'; dc.fillRect(px - 2, py + 11, 13, 2); // crisp stone sill
         }
       }
       const drumH = 10.65;
-      add(vh, new THREE.CylinderGeometry(13.56, 13.58, drumH + 0.5, 36, 1, true, -1.24, 2.48), texMat(drumC), 0, yG + drumH / 2 - 0.25, 0);
+      add(vh, new THREE.CylinderGeometry(13.63, 13.65, drumH + 0.5, 40, 1, true, -1.24, 2.48), texMat(drumC), 0, yG + drumH / 2 - 0.25, 0);
+      // Low cool pale-grey limestone base plinth hugging the bottom of the rotunda drum
+      add(vh, new THREE.CylinderGeometry(13.72, 13.74, 0.52, 40, 1, false, -1.24, 2.48), limestoneMat, 0, yG + 0.24, 0);
 
-      // 1b. Upper clerestory glass ring, dark charcoal/bronze drum cornice, and teal conical dome
+      // 1b. Clerestory glass ribbon, bold espresso-bronze cornice & shallow standing-seam verdigris copper dome
       const yDrumTop = yG + drumH;
-      add(vh, new THREE.CylinderGeometry(13.72, 13.72, 0.38, 36), bronzeCap, 0, yDrumTop + 0.19, 0);
-      add(vh, new THREE.CylinderGeometry(13.56, 13.56, 1.12, 36), glassMat, 0, yDrumTop + 0.94, 0);
+      add(vh, new THREE.CylinderGeometry(13.70, 13.70, 0.26, 40), limestoneMat, 0, yDrumTop + 0.13, 0);
+      add(vh, new THREE.CylinderGeometry(13.56, 13.56, 1.10, 40), glassMat, 0, yDrumTop + 0.81, 0);
       // Clerestory vertical mullions around visible arc
-      for (let a = -1.35; a <= 1.35; a += 0.15) {
-        add(vh, new THREE.BoxGeometry(0.11, 1.14, 0.16), darkTrim, Math.sin(a) * 13.62, yDrumTop + 0.94, Math.cos(a) * 13.62, 0, a, 0);
+      for (let a = -1.35; a <= 1.35; a += 0.135) {
+        add(vh, new THREE.BoxGeometry(0.10, 1.12, 0.16), darkTrim, Math.sin(a) * 13.62, yDrumTop + 0.81, Math.cos(a) * 13.62, 0, a, 0);
       }
-      // Bold dark bronze/charcoal upper cornice drum cap
-      add(vh, new THREE.CylinderGeometry(13.86, 13.86, 0.92, 36), bronzeCap, 0, yDrumTop + 1.92, 0);
-      add(vh, new THREE.CylinderGeometry(14.02, 14.02, 0.22, 36), darkTrim, 0, yDrumTop + 2.42, 0);
-      // Iconic teal-green conical rotunda dome + silver finial
-      const coneH = 5.6;
-      add(vh, new THREE.ConeGeometry(13.95, coneH, 32), tealMat, 0, yDrumTop + 2.48 + coneH / 2, 0);
-      add(vh, new THREE.CylinderGeometry(0.38, 0.85, 0.95, 12), metalMat, 0, yDrumTop + 2.48 + coneH + 0.35, 0);
+      // Bold overhanging espresso-bronze upper drum cornice fascia with subtle vertical panel seams
+      const corniceC = document.createElement('canvas');
+      corniceC.width = 512; corniceC.height = 64;
+      const cc = corniceC.getContext('2d');
+      cc.fillStyle = '#332b27'; cc.fillRect(0, 0, 512, 64);
+      cc.fillStyle = '#241e1b'; cc.fillRect(0, 0, 512, 8); cc.fillRect(0, 56, 512, 8);
+      cc.fillStyle = 'rgba(255,245,235,0.06)'; cc.fillRect(0, 22, 512, 3); cc.fillRect(0, 40, 512, 3);
+      cc.fillStyle = 'rgba(15,12,10,0.35)';
+      for (let x = 0; x < 512; x += 16) cc.fillRect(x, 0, 2, 64);
+      add(vh, new THREE.CylinderGeometry(13.94, 13.92, 1.06, 40, 1, true), texMat(corniceC, { shade: 0.75 }), 0, yDrumTop + 1.89, 0);
+      add(vh, new THREE.CylinderGeometry(13.94, 13.94, 0.14, 40), bronzeCap, 0, yDrumTop + 1.38, 0);
+      add(vh, new THREE.CylinderGeometry(14.06, 14.06, 0.18, 40), bronzeCap, 0, yDrumTop + 2.45, 0);
 
-      // 1c. Hero Pale Limestone Central Portal Tablet ("VARI HALL" + York Crest) + Double-Height Glazed Portal
-      const tabW = 7.4, tabH = 10.65, tabZ = 13.48;
+      // Shallow weathered verdigris copper conical dome with radial standing-seam ribs + clean low apex cap
+      const domeC = document.createElement('canvas');
+      domeC.width = 1024; domeC.height = 256;
+      const dmc = domeC.getContext('2d');
+      const dGrad = dmc.createLinearGradient(0, 0, 0, 256);
+      dGrad.addColorStop(0, '#6a9a8d');
+      dGrad.addColorStop(0.55, '#59897c');
+      dGrad.addColorStop(1, '#4c796d');
+      dmc.fillStyle = dGrad; dmc.fillRect(0, 0, 1024, 256);
+      // Horizontal copper sheet lock seams
+      dmc.fillStyle = 'rgba(32,54,48,0.22)';
+      for (const hy of [64, 128, 192]) dmc.fillRect(0, hy, 1024, 2);
+      // 24 radial standing-seam ribs
+      const seamStep = 1024 / 24;
+      for (let i = 0; i < 24; i++) {
+        const sx = Math.round(i * seamStep);
+        dmc.fillStyle = 'rgba(26,46,40,0.48)'; dmc.fillRect(sx, 0, 4, 256);
+        dmc.fillStyle = 'rgba(155,198,186,0.32)'; dmc.fillRect(sx + 4, 0, 2, 256);
+      }
+      const coneH = 4.75;
+      add(vh, new THREE.ConeGeometry(13.90, coneH, 36, 1, true), texMat(domeC, { shade: 0.78 }), 0, yDrumTop + 2.50 + coneH / 2, 0);
+      // Clean low weathered-bronze apex cap (no tall silver cylinder finial)
+      add(vh, new THREE.CylinderGeometry(0.18, 0.48, 0.22, 16), bronzeCap, 0, yDrumTop + 2.50 + coneH + 0.08, 0);
+
+      // 1c. Pale Indiana Limestone Central Portal Tablet (stops ~1.9 m below clerestory so 2 drum bands pass above)
+      const tabW = 7.2, tabH = 8.75, tabZ = 13.48;
       const tabC = document.createElement('canvas');
-      tabC.width = 512; tabC.height = 768;
+      tabC.width = 512; tabC.height = 640;
       const tc = tabC.getContext('2d');
-      tc.fillStyle = '#e0dad0'; tc.fillRect(0, 0, 512, 768);
-      // Subtle limestone ashlar block grid
-      tc.strokeStyle = 'rgba(115,108,98,0.22)'; tc.lineWidth = 2;
-      for (let y = 0; y < 768; y += 64) { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(512, y); tc.stroke(); }
-      for (let x = 0; x <= 512; x += 128) { tc.beginPath(); tc.moveTo(x, 0); tc.lineTo(x, 768); tc.stroke(); }
-      // Border reveal frame
-      tc.strokeStyle = 'rgba(105,98,88,0.45)'; tc.lineWidth = 8;
-      tc.strokeRect(10, 10, 492, 748);
-      // Carved York University heraldic shield crest centered above text
+      tc.fillStyle = '#dedad0'; tc.fillRect(0, 0, 512, 640);
+      // Faint smooth Indiana limestone slab joints (no dark border or busy grid)
+      tc.strokeStyle = 'rgba(118,112,102,0.14)'; tc.lineWidth = 2;
+      for (const jy of [96, 192, 288, 384, 480, 576]) { tc.beginPath(); tc.moveTo(0, jy); tc.lineTo(512, jy); tc.stroke(); }
+      for (const jx of [112, 256, 400]) { tc.beginPath(); tc.moveTo(jx, 0); tc.lineTo(jx, 640); tc.stroke(); }
+      // Subtle top drip shadow line
+      tc.fillStyle = 'rgba(105,100,92,0.18)'; tc.fillRect(0, 0, 512, 5);
+      // Subtle pale-stone relief York University heraldic shield crest centered above text
       tc.save();
-      tc.translate(256, 122);
-      tc.fillStyle = '#8b847a';
-      tc.beginPath(); tc.moveTo(-22, -28); tc.lineTo(22, -28); tc.lineTo(22, 4); tc.quadraticCurveTo(22, 28, 0, 38); tc.quadraticCurveTo(-22, 28, -22, 4); tc.closePath(); tc.fill();
-      tc.fillStyle = '#c8c1b5';
-      tc.beginPath(); tc.moveTo(-16, -22); tc.lineTo(16, -22); tc.lineTo(16, 2); tc.quadraticCurveTo(16, 20, 0, 29); tc.quadraticCurveTo(-16, 20, -16, 2); tc.closePath(); tc.fill();
-      tc.fillStyle = '#7d776e'; tc.fillRect(-16, -22, 32, 12);
-      tc.fillStyle = '#8f887e'; tc.fillRect(-10, -40, 20, 9); // crest crown above shield
+      tc.translate(256, 86);
+      tc.fillStyle = '#b4aea2';
+      tc.beginPath(); tc.moveTo(-18, -22); tc.lineTo(18, -22); tc.lineTo(18, 4); tc.quadraticCurveTo(18, 24, 0, 32); tc.quadraticCurveTo(-18, 24, -18, 4); tc.closePath(); tc.fill();
+      tc.fillStyle = '#e8e4dc';
+      tc.beginPath(); tc.moveTo(-14, -18); tc.lineTo(14, -18); tc.lineTo(14, 2); tc.quadraticCurveTo(14, 18, 0, 25); tc.quadraticCurveTo(-14, 18, -14, 2); tc.closePath(); tc.fill();
+      tc.fillStyle = '#c2bcb0'; tc.fillRect(-14, -18, 28, 9);
+      tc.fillStyle = '#bcb6aa'; tc.fillRect(-9, -32, 18, 7); // relief crown
       tc.restore();
-      // Engraved "VARI HALL" lettering
-      tc.fillStyle = '#847d72';
-      tc.font = 'bold 42px Georgia, serif';
+      // Wide-tracked warm gold/brass serif "VARI HALL" lettering
+      const letters = 'VARI HALL';
+      tc.font = '600 34px Georgia, "Times New Roman", serif';
       tc.textAlign = 'center'; tc.textBaseline = 'middle';
-      tc.fillText('VARI HALL', 256, 208);
-      tc.fillStyle = 'rgba(255,252,245,0.45)';
-      tc.fillText('VARI HALL', 255, 207);
-      // Dark cutout shadow where recessed glass curtain wall sits
-      tc.fillStyle = '#4e4c48';
-      tc.fillRect(102, 268, 308, 500);
+      const drawTracked = (str, cx, cy, track) => {
+        const widths = [...str].map(ch => tc.measureText(ch).width);
+        const total = widths.reduce((a, b) => a + b, 0) + track * (str.length - 1);
+        let x = cx - total / 2;
+        for (let i = 0; i < str.length; i++) {
+          tc.fillText(str[i], x + widths[i] / 2, cy);
+          x += widths[i] + track;
+        }
+      };
+      tc.fillStyle = 'rgba(92,76,46,0.45)'; drawTracked(letters, 257, 152, 6);
+      tc.fillStyle = '#9e895e'; drawTracked(letters, 256, 150, 6);
+      // Dark cutout recess behind glazed entrance curtain wall
+      tc.fillStyle = '#3f3d39';
+      tc.fillRect(102, 200, 308, 440);
 
-      // Tablet limestone surround + front carved face
-      add(vh, new THREE.BoxGeometry(tabW, tabH, 0.9), creamMat, 0, yG + tabH / 2, tabZ - 0.2);
-      add(vh, new THREE.PlaneGeometry(tabW, tabH), texMat(tabC), 0, yG + tabH / 2, tabZ + 0.27);
-      // Recessed double-height glazed portal curtain wall (4.35 m x 6.95 m)
-      const pW = 4.35, pH = 6.95;
-      add(vh, new THREE.BoxGeometry(pW + 0.26, pH + 0.16, 0.34), darkTrim, 0, yG + pH / 2, tabZ + 0.20);
-      add(vh, new THREE.PlaneGeometry(pW - 0.14, pH - 0.12), lobbyBackMat, 0, yG + pH / 2, tabZ + 0.39);
-      add(vh, new THREE.PlaneGeometry(pW - 0.14, pH - 0.12), glassMat, 0, yG + pH / 2, tabZ + 0.40);
-      // Curtain wall grid mullions (3 columns x 5 rows) + ground-level double doors
-      for (const mx of [-2.12, -0.74, 0.74, 2.12]) {
-        add(vh, new THREE.BoxGeometry(0.10, pH, 0.14), metalMat, mx, yG + pH / 2, tabZ + 0.42);
-      }
-      for (const my of [2.35, 3.55, 4.75, 5.90, 6.92]) {
-        add(vh, new THREE.BoxGeometry(pW + 0.08, 0.10, 0.14), metalMat, 0, yG + my, tabZ + 0.42);
-      }
-      add(vh, new THREE.BoxGeometry(0.08, 2.35, 0.14), metalMat, 0, yG + 1.18, tabZ + 0.43); // center door seam
-      add(vh, new THREE.BoxGeometry(1.15, 0.06, 0.16), metalMat, 0, yG + 1.05, tabZ + 0.44); // push bars
+      // Tablet limestone block + subtle top coping cap + carved front face
+      add(vh, new THREE.BoxGeometry(tabW, tabH, 0.88), limestoneMat, 0, yG + tabH / 2, tabZ - 0.20);
+      add(vh, new THREE.BoxGeometry(tabW + 0.16, 0.14, 0.96), limestoneMat, 0, yG + tabH + 0.06, tabZ - 0.18);
+      add(vh, new THREE.PlaneGeometry(tabW, tabH), texMat(tabC), 0, yG + tabH / 2, tabZ + 0.26);
 
-      // 1d. Flanking 3-story recessed glass atrium links (left -X and right +X of the drum)
+      // Recessed 3-bay x 5-row glazed entrance curtain wall (wider double-door center bay + narrow sidelights)
+      const pW = 4.20, pH = 6.05;
+      add(vh, new THREE.BoxGeometry(pW + 0.24, pH + 0.14, 0.34), darkTrim, 0, yG + pH / 2, tabZ + 0.19);
+      add(vh, new THREE.PlaneGeometry(pW - 0.14, pH - 0.12), lobbyBackMat, 0, yG + pH / 2, tabZ + 0.38);
+      add(vh, new THREE.PlaneGeometry(pW - 0.14, pH - 0.12), atriumGlassMat, 0, yG + pH / 2, tabZ + 0.39);
+      // 3-bay vertical mullions (outer frame + wider center double-door bay)
+      for (const mx of [-2.05, -0.96, 0.96, 2.05]) {
+        add(vh, new THREE.BoxGeometry(0.09, pH, 0.14), metalMat, mx, yG + pH / 2, tabZ + 0.41);
+      }
+      // 5 horizontal rows
+      for (const my of [2.25, 3.22, 4.18, 5.12, 6.02]) {
+        add(vh, new THREE.BoxGeometry(pW + 0.06, 0.09, 0.14), metalMat, 0, yG + my, tabZ + 0.41);
+      }
+      add(vh, new THREE.BoxGeometry(0.07, 2.25, 0.14), metalMat, 0, yG + 1.12, tabZ + 0.42); // center double-door seam
+      add(vh, new THREE.BoxGeometry(1.55, 0.055, 0.16), metalMat, 0, yG + 1.02, tabZ + 0.43); // push bars
+
+      // 1d. Flanking 3-story recessed glass atrium links (cool concrete floor slabs, handrails, ground columns, bronze roof fascia)
       for (const s of [-1, 1]) {
         const ax = s * 11.85, az = 12.15, aW = 6.2, aH = 10.25;
         const aRot = -s * 0.24;
@@ -326,82 +467,115 @@ export const yorkCampusLandmarks = {
         ag.position.set(ax, yG, az);
         ag.rotation.y = aRot;
         add(ag, new THREE.BoxGeometry(aW + 0.4, aH, 0.9), lobbyBackMat, 0, aH / 2, -0.55);
-        add(ag, new THREE.PlaneGeometry(aW, aH), glassMat, 0, aH / 2, 0.02);
-        // Interior floor slabs visible through the glass bridge
+        add(ag, new THREE.PlaneGeometry(aW, aH), atriumGlassMat, 0, aH / 2, 0.02);
+        // Cool grey-beige concrete interior floor slabs + dark fascia trim + thin metallic safety handrails
         for (const fy of [3.4, 6.7]) {
-          add(ag, new THREE.BoxGeometry(aW - 0.1, 0.34, 0.30), ochreMat, 0, fy, 0.08);
-          add(ag, new THREE.BoxGeometry(aW + 0.08, 0.12, 0.22), darkTrim, 0, fy + 0.18, 0.12);
+          add(ag, new THREE.BoxGeometry(aW - 0.1, 0.34, 0.32), slabMat, 0, fy, 0.08);
+          add(ag, new THREE.BoxGeometry(aW + 0.08, 0.12, 0.22), darkTrim, 0, fy - 0.16, 0.13);
+          add(ag, new THREE.BoxGeometry(aW - 0.2, 0.045, 0.06), metalMat, 0, fy + 0.88, 0.10); // handrail top bar
+          add(ag, new THREE.BoxGeometry(aW - 0.2, 0.035, 0.05), metalMat, 0, fy + 0.50, 0.10); // handrail mid bar
         }
-        // Vertical & top mullions
+        // Slender cylindrical pale concrete ground-level columns inside/at base of atrium link
+        for (const cx of [-1.75, 1.75]) {
+          add(ag, new THREE.CylinderGeometry(0.17, 0.19, 3.25, 12), concColMat, cx, 1.62, 0.18);
+        }
+        // Vertical mullions + bold dark espresso-bronze roof fascia beam matching rotunda cornice
         for (const mx of [-3.02, -1.51, 0, 1.51, 3.02]) {
-          add(ag, new THREE.BoxGeometry(0.12, aH, 0.20), darkTrim, mx, aH / 2, 0.08);
+          add(ag, new THREE.BoxGeometry(0.11, aH, 0.18), darkTrim, mx, aH / 2, 0.08);
         }
-        add(ag, new THREE.BoxGeometry(aW + 0.3, 0.40, 0.44), darkTrim, 0, aH + 0.14, 0.10);
+        add(ag, new THREE.BoxGeometry(aW + 0.36, 0.56, 0.50), bronzeCap, 0, aH + 0.20, 0.12);
         vh.add(ag);
       }
 
-      // 1e. Angled ochre-sandstone left & right wings + signature freestanding banded-limestone portal screens
-      const wingBandC = document.createElement('canvas');
-      wingBandC.width = 256; wingBandC.height = 512;
-      const wc = wingBandC.getContext('2d');
-      wc.fillStyle = '#d0b27a'; wc.fillRect(0, 0, 256, 512);
-      for (let i = 0; i < 8; i++) {
-        wc.fillStyle = '#e7e0d2';
-        wc.fillRect(0, 20 + i * 62, 256, 20);
-        wc.fillStyle = 'rgba(95,78,56,0.16)';
-        wc.fillRect(0, 40 + i * 62, 256, 2);
+      // 1e. Buff-brick left & right wings + signature freestanding 2-BAY (3-pier) banded portal screens
+      // Dedicated textures so vertical piers and horizontal beams have crisp, unstretched limestone banding
+      const pierC = document.createElement('canvas');
+      pierC.width = 128; pierC.height = 512;
+      const pc = pierC.getContext('2d');
+      pc.fillStyle = '#d7b97c'; pc.fillRect(0, 0, 128, 512);
+      pc.fillStyle = 'rgba(130,104,64,0.10)';
+      for (let y = 0; y < 512; y += 6) pc.fillRect(0, y, 128, 1);
+      for (let i = 0; i < 9; i++) {
+        const y = Math.round(16 + i * 54);
+        pc.fillStyle = '#dcd9d0'; pc.fillRect(0, y, 128, 15);
+        pc.fillStyle = 'rgba(92,84,72,0.16)'; pc.fillRect(0, y + 15, 128, 2);
       }
-      const bandedMat = texMat(wingBandC);
+      const pierBandMat = texMat(pierC);
+
+      const beamC = document.createElement('canvas');
+      beamC.width = 512; beamC.height = 128;
+      const bc = beamC.getContext('2d');
+      bc.fillStyle = '#d7b97c'; bc.fillRect(0, 0, 512, 128);
+      bc.fillStyle = 'rgba(130,104,64,0.10)';
+      for (let y = 0; y < 128; y += 8) bc.fillRect(0, y, 512, 1);
+      bc.fillStyle = '#dcd9d0'; bc.fillRect(0, 48, 512, 30);
+      bc.fillStyle = 'rgba(92,84,72,0.18)'; bc.fillRect(0, 78, 512, 3); bc.fillRect(0, 46, 512, 2);
+      const beamBandMat = texMat(beamC);
 
       for (const s of [-1, 1]) {
-        // Inner forecourt-facing sandstone wing wall
+        // Inner forecourt-facing buff-brick wing wall with pale limestone top coping & base plinth
         const innerX = s < 0 ? -14.15 : 13.85;
         add(vh, new THREE.BoxGeometry(0.45, 10.4, 12.2), ochreMat, innerX, yG + 5.15, 19.0);
-        add(vh, new THREE.BoxGeometry(0.55, 0.26, 12.4), darkTrim, innerX, yG + 10.42, 19.0);
+        add(vh, new THREE.BoxGeometry(0.54, 0.24, 12.35), limestoneMat, innerX, yG + 10.42, 19.0);
+        add(vh, new THREE.BoxGeometry(0.52, 0.56, 12.25), limestoneMat, innerX, yG + 0.28, 19.0);
         // Side glass doorway on inner wing wall
-        add(vh, new THREE.BoxGeometry(0.54, 3.1, 1.8), darkTrim, innerX, yG + 1.55, 22.8);
-        add(vh, new THREE.BoxGeometry(0.58, 2.8, 1.5), glassMat, innerX, yG + 1.5, 22.8);
+        add(vh, new THREE.BoxGeometry(0.54, 3.25, 1.85), darkTrim, innerX, yG + 1.62, 22.8);
+        add(vh, new THREE.BoxGeometry(0.58, 2.95, 1.55), glassMat, innerX, yG + 1.56, 22.8);
 
-        // Front sandstone wing facade + glazed ground-floor wing lobby
+        // Front buff-brick wing facade (recessed behind 2-bay portal screen) + pale limestone coping
         const frontX = s * 19.4, frontZ = 24.95, wingW = 10.6;
-        add(vh, new THREE.BoxGeometry(wingW, 6.7, 0.45), ochreMat, frontX, yG + 3.6 + 3.35, frontZ);
-        add(vh, new THREE.BoxGeometry(wingW + 0.15, 0.26, 0.56), darkTrim, frontX, yG + 10.42, frontZ);
-        // Ground-floor glazed wing entrance wall + silver awning canopy
-        add(vh, new THREE.BoxGeometry(wingW - 0.3, 3.6, 0.32), darkTrim, frontX, yG + 1.8, frontZ - 0.15);
-        add(vh, new THREE.PlaneGeometry(wingW - 0.6, 3.35), glassMat, frontX, yG + 1.75, frontZ + 0.04);
-        for (let k = -4.2; k <= 4.2; k += 1.4) {
-          add(vh, new THREE.BoxGeometry(0.09, 3.4, 0.12), metalMat, frontX + k, yG + 1.75, frontZ + 0.08);
-        }
-        add(vh, new THREE.BoxGeometry(wingW - 0.4, 0.08, 0.12), metalMat, frontX, yG + 2.35, frontZ + 0.09);
-        add(vh, new THREE.BoxGeometry(wingW - 0.4, 0.05, 0.14), metalMat, frontX, yG + 1.04, frontZ + 0.10);
-        add(vh, new THREE.BoxGeometry(wingW + 0.2, 0.52, 1.25), concColMat, frontX, yG + 3.85, frontZ + 0.45);
+        add(vh, new THREE.BoxGeometry(wingW, 6.85, 0.45), ochreMat, frontX, yG + 3.55 + 3.425, frontZ);
+        add(vh, new THREE.BoxGeometry(wingW + 0.16, 0.24, 0.58), limestoneMat, frontX, yG + 10.42, frontZ);
+        // Recessed dark-framed windows on upper buff-brick wing wall (outer top corner square + outer bay tall window)
+        const outerCornerX = frontX + s * 3.75;
+        add(vh, new THREE.BoxGeometry(1.75, 1.35, 0.22), darkTrim, outerCornerX, yG + 9.20, frontZ + 0.20);
+        add(vh, new THREE.BoxGeometry(1.52, 1.14, 0.25), glassMat, outerCornerX, yG + 9.20, frontZ + 0.22);
+        const tallWinX = frontX + s * 2.55;
+        add(vh, new THREE.BoxGeometry(1.45, 2.85, 0.22), darkTrim, tallWinX, yG + 5.85, frontZ + 0.20);
+        add(vh, new THREE.BoxGeometry(1.24, 2.64, 0.25), glassMat, tallWinX, yG + 5.85, frontZ + 0.22);
 
-        // Signature freestanding banded-limestone rectangular portal arch screen projecting in front of each wing
-        const pZ = 26.65, pH = 8.45, pW = 8.4, colW = 1.22;
-        add(vh, new THREE.BoxGeometry(colW, pH, 0.72), bandedMat, frontX - pW / 2 + colW / 2, yG + pH / 2, pZ);
-        add(vh, new THREE.BoxGeometry(colW, pH, 0.72), bandedMat, frontX + pW / 2 - colW / 2, yG + pH / 2, pZ);
-        add(vh, new THREE.BoxGeometry(pW, 1.15, 0.74), bandedMat, frontX, yG + pH - 0.57, pZ); // top arch lintel
-        add(vh, new THREE.BoxGeometry(pW - colW, 0.42, 0.62), bandedMat, frontX, yG + 4.35, pZ); // mid crossbar
-        // Tie beams connecting portal screen back to wing facade
-        for (const sx of [-pW / 2 + colW / 2, pW / 2 - colW / 2]) {
-          add(vh, new THREE.BoxGeometry(0.62, 0.75, 1.85), ochreMat, frontX + sx, yG + pH - 0.4, pZ - 0.95);
+        // Ground-floor glazed wing entrance storefronts (no projecting concrete awning)
+        add(vh, new THREE.BoxGeometry(wingW - 0.3, 3.55, 0.32), darkTrim, frontX, yG + 1.78, frontZ - 0.15);
+        add(vh, new THREE.PlaneGeometry(wingW - 0.6, 3.35), glassMat, frontX, yG + 1.72, frontZ + 0.04);
+        for (let k = -4.2; k <= 4.2; k += 1.4) {
+          add(vh, new THREE.BoxGeometry(0.09, 3.38, 0.12), metalMat, frontX + k, yG + 1.72, frontZ + 0.08);
         }
+        add(vh, new THREE.BoxGeometry(wingW - 0.4, 0.08, 0.12), metalMat, frontX, yG + 2.30, frontZ + 0.09);
+        add(vh, new THREE.BoxGeometry(wingW - 0.4, 0.05, 0.14), metalMat, frontX, yG + 1.02, frontZ + 0.10);
+
+        // Signature freestanding 2-BAY (3-pier) banded buff-brick & limestone portal screen
+        const pZ = 26.55, pH = 8.45, pW = 10.4, colW = 1.02;
+        const pierXs = [frontX - pW / 2 + colW / 2, frontX, frontX + pW / 2 - colW / 2];
+        for (const px of pierXs) {
+          // Pale limestone base plinth at foot of each pier
+          add(vh, new THREE.BoxGeometry(colW + 0.08, 0.72, 0.80), limestoneMat, px, yG + 0.36, pZ);
+          // Banded vertical pier shaft
+          add(vh, new THREE.BoxGeometry(colW, pH - 0.72, 0.72), pierBandMat, px, yG + 0.72 + (pH - 0.72) / 2, pZ);
+          // Tie beams connecting each pier back to wing facade at top & 2nd-floor spandrel level
+          add(vh, new THREE.BoxGeometry(0.62, 0.88, 1.72), ochreMat, px, yG + pH - 0.48, pZ - 0.90);
+          add(vh, new THREE.BoxGeometry(0.62, 0.78, 1.72), ochreMat, px, yG + 4.00, pZ - 0.90);
+        }
+        // Solid banded top arch lintel + pale limestone coping
+        add(vh, new THREE.BoxGeometry(pW, 1.06, 0.74), beamBandMat, frontX, yG + pH - 0.53, pZ);
+        add(vh, new THREE.BoxGeometry(pW + 0.16, 0.18, 0.84), limestoneMat, frontX, yG + pH + 0.08, pZ);
+        // Solid banded 2nd-floor horizontal spandrel beam above ground-floor glass doors (leaves 2 open upper bay cutouts)
+        add(vh, new THREE.BoxGeometry(pW, 0.92, 0.74), beamBandMat, frontX, yG + 4.02, pZ);
       }
 
-      // 1f. Curved landscaped shrub beds hugging base of rotunda drum on either side of central slate runner
+      // 1f. Curved landscaped shrub beds hugging base of rotunda drum (dark greens + cream/white hydrangea blossoms)
       for (const s of [-1, 1]) {
         const bedAngles = [0.22, 0.34, 0.47, 0.60, 0.73];
         for (let i = 0; i < bedAngles.length; i++) {
           const a = s * bedAngles[i], r = 14.35 + (i % 2) * 0.45;
           const bx = Math.sin(a) * r, bz = Math.cos(a) * r;
           const mat = i === 1 ? shrubBright : (i === 3 ? shrubDark : (i === 0 ? shrubDark : shrubBright));
-          const rad = 0.85 + (i % 3) * 0.28;
-          add(vh, new THREE.DodecahedronGeometry(rad, 1), mat, bx, yG + rad * 0.68, bz, 0, i * 1.1, 0, 1.15, 0.82, 1.0);
-          if (i === 0) { // tall pyramidal cedar framing central portal edge
-            add(vh, new THREE.ConeGeometry(0.65, 2.55, 8), shrubDark, bx + s * 0.3, yG + 1.25, bz - 0.2);
+          const rad = 0.82 + (i % 3) * 0.25;
+          add(vh, new THREE.DodecahedronGeometry(rad, 1), mat, bx, yG + rad * 0.66, bz, 0, i * 1.1, 0, 1.15, 0.80, 1.0);
+          if (i === 0) { // pyramidal cedar framing central portal edge
+            add(vh, new THREE.ConeGeometry(0.62, 2.45, 8), shrubDark, bx + s * 0.3, yG + 1.22, bz - 0.2);
           }
-          if (i === 2) { // low crimson accent shrub
-            add(vh, new THREE.DodecahedronGeometry(0.55, 1), shrubAccent, bx, yG + 0.38, bz + 0.65, 0, 0.6, 0, 1.2, 0.65, 0.9);
+          if (i === 2 || i === 4) { // subtle cream/white hydrangea blossom clusters
+            add(vh, new THREE.DodecahedronGeometry(0.34, 1), blossomMat, bx + s * 0.15, yG + 0.55, bz + 0.62, 0, i * 0.7, 0, 1.15, 0.72, 0.95);
           }
         }
         // Low soil berm along drum base
@@ -412,7 +586,7 @@ export const yorkCampusLandmarks = {
         add(vh, new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12), darkTrim, s * 2.55, yG + 0.94, 15.1);
       }
 
-      // 1g. Forecourt curb dome-topped grey stone bollards + 4 tall concrete cylindrical light columns with disk canopies
+      // 1g. Forecourt curb dome-topped grey stone bollards, 4 disk-canopy light columns, 2 slender wing trees & wayfinding sign
       const bollardXs = [-14.2, -9.8, -5.4, -2.55, 2.55, 6.8, 11.4, 15.8];
       for (const bx of bollardXs) {
         const wx = vx + 33.15 * 0.955 - bx * 0.296, wz = vz - 33.15 * 0.296 - bx * 0.955;
@@ -421,22 +595,49 @@ export const yorkCampusLandmarks = {
         add(vh, new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), bollardMat, bx, yb + 0.62, 33.15);
       }
       const lightCols = [[-19.6, 29.2], [19.4, 29.2], [-11.8, 18.8], [11.6, 18.8]];
-      const lampGlowMat = styleMat('#dcd6c8', '#efe8d8', yG + 3.5, yG + 4.8, { shadeScale: 0.2, nightGlow: '#544124' });
+      const lampGlowMat = styleMat('#dcd6c8', '#efe8d8', yG + 3.5, yG + 4.8, { shadeScale: 0.2, nightGlow: '#4e3c22' });
       for (const [lx, lz] of lightCols) {
         const wx = vx + lz * 0.955 - lx * 0.296, wz = vz - lz * 0.296 - lx * 0.955;
         const yl = heightAt(wx, wz);
         add(vh, new THREE.CylinderGeometry(0.22, 0.27, 4.25, 14), concColMat, lx, yl + 2.12, lz);
         add(vh, new THREE.CylinderGeometry(0.29, 0.31, 0.45, 14), concColMat, lx, yl + 0.22, lz);
-        add(vh, new THREE.CylinderGeometry(0.18, 0.18, 0.42, 12), lampGlowMat, lx, yl + 4.44, lz);
+        add(vh, new THREE.CylinderGeometry(0.23, 0.23, 0.08, 12), darkTrim, lx, yl + 4.26, lz);
+        add(vh, new THREE.CylinderGeometry(0.18, 0.18, 0.38, 12), lampGlowMat, lx, yl + 4.46, lz);
         add(vh, new THREE.CylinderGeometry(0.76, 0.72, 0.12, 16), metalMat, lx, yl + 4.68, lz);
       }
-      // Curb street sign near right wing forecourt edge (matching Photo 1)
+      // 2 slender deciduous street trees framing the left and right 2-bay wing screens (autumn gold/olive palette)
+      for (const [tx, tz] of [[-22.6, 28.9], [21.4, 28.9]]) {
+        const wx = vx + tz * 0.955 - tx * 0.296, wz = vz - tz * 0.296 - tx * 0.955;
+        const yt = heightAt(wx, wz);
+        add(vh, new THREE.CylinderGeometry(0.06, 0.10, 2.9, 8), trunkMat, tx, yt + 1.45, tz);
+        add(vh, new THREE.DodecahedronGeometry(0.86, 1), treeGoldMat, tx, yt + 3.65, tz, 0, tx * 0.5, 0, 0.85, 1.32, 0.85);
+        add(vh, new THREE.DodecahedronGeometry(0.68, 1), treeOliveMat, tx + 0.26, yt + 3.15, tz - 0.12, 0, 1.2, 0, 0.88, 1.12, 0.88);
+        add(vh, new THREE.DodecahedronGeometry(0.58, 1), treeGoldMat, tx - 0.22, yt + 4.45, tz + 0.08, 0, 2.1, 0, 0.80, 1.08, 0.80);
+      }
+      // York's signature multi-blade white-slat directional wayfinding signpost + curb sign near right wing forecourt
       {
-        const sx = 16.6, sz = 32.4;
+        const sx = 17.8, sz = 30.8;
         const wx = vx + sz * 0.955 - sx * 0.296, wz = vz - sz * 0.296 - sx * 0.955;
         const ys = heightAt(wx, wz);
-        add(vh, new THREE.CylinderGeometry(0.035, 0.04, 2.65, 8), metalMat, sx, ys + 1.32, sz);
-        add(vh, new THREE.CylinderGeometry(0.36, 0.36, 0.04, 8), darkTrim, sx, ys + 2.48, sz, Math.PI / 2, 0, 0);
+        add(vh, new THREE.CylinderGeometry(0.045, 0.05, 3.05, 8), darkTrim, sx, ys + 1.52, sz);
+        add(vh, new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), darkTrim, sx, ys + 3.06, sz);
+        // Stacked white directional sign blades pointing left/right
+        const blades = [
+          [-0.48, 2.74, 0.88], [0.46, 2.74, 0.84],
+          [-0.50, 2.52, 0.92], [0.44, 2.52, 0.80],
+          [-0.46, 2.30, 0.84], [0.48, 2.30, 0.88],
+          [-0.42, 2.08, 0.76],
+        ];
+        for (const [ox, by, bw] of blades) {
+          add(vh, new THREE.BoxGeometry(bw, 0.15, 0.035), signWhiteMat, sx + ox, ys + by, sz);
+        }
+        // Small crosswalk sign on concrete base block near curb
+        const cx = 16.0, cz = 32.5;
+        const wcx = vx + cz * 0.955 - cx * 0.296, wcz = vz - cz * 0.296 - cx * 0.955;
+        const yc = heightAt(wcx, wcz);
+        add(vh, new THREE.BoxGeometry(0.46, 0.28, 0.46), concColMat, cx, yc + 0.14, cz);
+        add(vh, new THREE.CylinderGeometry(0.03, 0.035, 2.35, 8), metalMat, cx, yc + 1.32, cz);
+        add(vh, new THREE.CylinderGeometry(0.32, 0.32, 0.04, 8), metalMat, cx, yc + 2.38, cz, Math.PI / 2, 0, 0);
       }
       root.add(vh);
 
@@ -446,7 +647,7 @@ export const yorkCampusLandmarks = {
       vault.position.set(bx, yb, bz);
       vault.rotation.y = CAMPUS_ROT;
       add(vault, new THREE.CylinderGeometry(8.2, 8.2, 24.5, 20, 1, false, 0, Math.PI), metalMat, 0, 0, 0, Math.PI / 2, 0, Math.PI / 2, 1, 1, 0.58);
-      add(vault, new THREE.BoxGeometry(16.8, 0.7, 25.0), creamMat, 0, 0.35, 0);
+      add(vault, new THREE.BoxGeometry(16.8, 0.7, 25.0), limestoneMat, 0, 0.35, 0);
       root.add(vault);
     }
 
@@ -906,8 +1107,9 @@ export const yorkCampusLandmarks = {
       }
     }
 
-    // 13. Ross Building North Podium: grand 2-flight concrete stairs, brushed-steel handrails, tall trimmed green
-    //     hedge wall + young saplings on the east embankment, curved concrete shrub planter + crimson tree on the west.
+    // 13. Ross Building North Podium: grand 2-flight brutalist concrete stairs with solid cheek/retaining walls,
+    //     segmented brushed-steel handrails, full-width upper podium terrace deck, tiered west concrete planter
+    //     terraces, east retaining wall + trimmed hedge + saplings, entrance portal, and Ross wayfinding sign.
     {
       const rx = -209.5, rz = -12.0;
       const rp = new THREE.Group();
@@ -918,41 +1120,70 @@ export const yorkCampusLandmarks = {
       const stepMat = styleMat('#c4bfb6', '#d8d3ca', 0, 6);
       const riserMat = styleMat('#8f8a82', '#a8a39b', 0, 6);
       const wallMat = styleMat('#aba69e', '#c2bdb4', 0, 6);
+      const copeMat = styleMat('#d4cfc6', '#e6e1d8', 0, 6);
       const railMat = styleMat('#adb3ba', '#dce1e6', 0, 6);
       const blackPole = styleMat('#1c1e22', '#2f3238', 0, 6);
+      const soilMat = styleMat('#3d3228', '#524336', 0, 5);
       const hedgeDark = styleMat('#244721', '#386631', 0, 5);
       const hedgeBright = styleMat('#38662a', '#558a3c', 0, 5);
       const bushMat = styleMat('#496b2e', '#6c9142', 0, 3);
-      const trunkMat = styleMat('#6b5848', '#85705d', 0, 6);
-      const crimsonTree = styleMat('#4f2632', '#703645', 0, 10);
+      const trunkMat = styleMat('#5e4c3d', '#7a6350', 0, 6);
+      const crimsonDark = styleMat('#522532', '#6e3242', 0, 10);
+      const crimsonLight = styleMat('#703344', '#94455a', 0, 10);
       const redMat = styleMat('#b5122b', '#d41b36', 0, 4);
-      const whiteMat = styleMat('#e8e6e0', '#f7f6f2', 0, 4);
 
-      // 13a. Wide 2-flight grand concrete podium stairs (width 10.6 m, rising cleanly above graded terrain)
+      // 13a. Wide 2-flight grand concrete podium stairs (width 10.6 m, fully grounded with solid stair carriages & cheek walls)
       const stW = 10.6;
-      // Lower flight: 10 steps (z: -9.4 -> -2.4, y: 0.72 -> 2.92)
+      // Lower flight: 10 steps (z: -9.4 -> -2.4, y: 0.94 -> 2.92) + solid under-carriage grounded into Campus Walk
       for (let i = 0; i < 10; i++) {
         const z = -9.4 + i * 0.70, yTop = 0.94 + i * 0.22;
-        add(rp, new THREE.BoxGeometry(stW, 0.44, 0.76), stepMat, 0, yTop - 0.22, z);
+        add(rp, new THREE.BoxGeometry(stW, yTop + 0.6, 0.76), stepMat, 0, (yTop - 0.6) / 2, z);
         add(rp, new THREE.BoxGeometry(stW, 0.18, 0.06), riserMat, 0, yTop - 0.11, z - 0.37);
       }
-      // Mid-landing concrete terrace (z: -2.2 -> +0.8, y: 2.96)
-      add(rp, new THREE.BoxGeometry(stW + 0.2, 0.75, 3.1), stepMat, 0, 2.96 - 0.37, -0.7);
-      // Upper flight: 9 steps (z: +0.85 -> +6.45, y: 2.96 -> 4.94)
+      // Mid-landing concrete terrace (z: -2.2 -> +0.8, y: 2.96, grounded down to y = 0)
+      add(rp, new THREE.BoxGeometry(stW + 0.2, 3.16, 3.1), stepMat, 0, 2.96 - 1.58, -0.7);
+      // Upper flight: 9 steps (z: +0.85 -> +6.45, y: 3.18 -> 4.94) + solid under-carriage
       for (let i = 0; i < 9; i++) {
         const z = 0.85 + i * 0.68, yTop = 3.18 + i * 0.22;
-        add(rp, new THREE.BoxGeometry(stW, 0.48, 0.74), stepMat, 0, yTop - 0.24, z);
+        add(rp, new THREE.BoxGeometry(stW, yTop + 0.4, 0.74), stepMat, 0, (yTop - 0.4) / 2, z);
         add(rp, new THREE.BoxGeometry(stW, 0.18, 0.06), riserMat, 0, yTop - 0.11, z - 0.36);
       }
-      // Top podium deck apron landing cleanly in front of Ross Building north wall (v = 7.95 m)
-      add(rp, new THREE.BoxGeometry(stW + 6.0, 0.85, 2.4), stepMat, 0, 5.02 - 0.42, 7.2);
-      // Cheek walls & brushed-steel handrails (left, center, right)
-      const slopeAng = -Math.atan2(4.2, 16.4);
-      for (const hx of [-stW / 2 + 0.14, 0, stW / 2 - 0.14]) {
-        add(rp, new THREE.BoxGeometry(0.055, 0.055, 16.6), railMat, hx, 3.72, -1.3, slopeAng, 0, 0);
-        for (let k = 0; k <= 6; k++) {
-          const z = -9.2 + k * 2.6, y = 0.92 + (k / 6) * 4.05;
-          add(rp, new THREE.CylinderGeometry(0.025, 0.025, 0.92, 6), railMat, hx, y + 0.45, z);
+
+      // Solid stepped brutalist concrete cheek walls enclosing both sides of the grand stairs (zero floating edges)
+      for (const s of [-1, 1]) {
+        const cx = s * (stW / 2 + 0.42);
+        add(rp, new THREE.BoxGeometry(0.86, 3.45, 7.6), wallMat, cx, 1.55, -6.0);
+        add(rp, new THREE.BoxGeometry(0.94, 0.14, 7.7), copeMat, cx, 3.30, -6.0);
+        add(rp, new THREE.BoxGeometry(0.86, 5.45, 9.4), wallMat, cx, 2.55, 2.5);
+        add(rp, new THREE.BoxGeometry(0.94, 0.14, 9.5), copeMat, cx, 5.30, 2.5);
+      }
+
+      // Full-width grounded upper Ross Podium terrace deck (y = 5.02) + deep concrete retaining wall down to ground
+      add(rp, new THREE.BoxGeometry(31.6, 5.42, 4.6), wallMat, 1.2, 2.31, 8.2);
+      add(rp, new THREE.BoxGeometry(31.8, 0.24, 4.8), copeMat, 1.2, 4.94, 8.2);
+      // Brushed-steel safety guardrail along upper podium terrace wings flanking the stairs
+      for (const [gx0, gx1] of [[-14.3, -5.8], [5.8, 16.5]]) {
+        const gw = gx1 - gx0, gcx = (gx0 + gx1) / 2;
+        add(rp, new THREE.BoxGeometry(gw, 0.05, 0.05), railMat, gcx, 5.96, 6.02);
+        add(rp, new THREE.BoxGeometry(gw, 0.035, 0.035), railMat, gcx, 5.56, 6.02);
+        for (let px = gx0; px <= gx1 + 0.05; px += 2.1) {
+          add(rp, new THREE.CylinderGeometry(0.024, 0.024, 0.94, 6), railMat, Math.min(px, gx1), 5.50, 6.02);
+        }
+      }
+
+      // Properly segmented brushed-steel stair handrails (lower slope, level mid-landing, upper slope)
+      const lowSlope = -Math.atan2(2.02, 7.1);
+      const upSlope = -Math.atan2(2.02, 5.9);
+      for (const hx of [-stW / 2 + 0.18, 0, stW / 2 - 0.18]) {
+        // Lower flight rail
+        add(rp, new THREE.BoxGeometry(0.055, 0.055, 7.35), railMat, hx, 2.86, -5.85, lowSlope, 0, 0);
+        // Level mid-landing rail
+        add(rp, new THREE.BoxGeometry(0.055, 0.055, 3.15), railMat, hx, 3.88, -0.70);
+        // Upper flight rail
+        add(rp, new THREE.BoxGeometry(0.055, 0.055, 6.25), railMat, hx, 4.90, 3.75, upSlope, 0, 0);
+        // Stanchion posts anchored cleanly to treads & mid-landing
+        for (const [pz, py] of [[-9.2, 0.98], [-5.8, 1.98], [-2.3, 2.96], [0.85, 2.96], [3.75, 4.02], [6.65, 5.02]]) {
+          add(rp, new THREE.CylinderGeometry(0.025, 0.025, 0.92, 6), railMat, hx, py + 0.45, pz);
         }
       }
 
@@ -960,49 +1191,91 @@ export const yorkCampusLandmarks = {
       {
         const doorGlass = styleMat('#1c2a38', '#385470', 5, 9, { shadeScale: 0.4, nightGlow: '#4d3c24' });
         const dx = 0.6, dy = 5.02, dz = 7.62, dW = 4.6, dH = 3.25;
-        // Dark bronze surround & cantilevered concrete podium entry canopy
         add(rp, new THREE.BoxGeometry(dW + 0.42, dH + 0.22, 0.42), blackPole, dx, dy + dH / 2, dz);
-        add(rp, new THREE.BoxGeometry(dW + 1.2, 0.26, 1.45), wallMat, dx, dy + dH + 0.22, dz - 0.55);
-        add(rp, new THREE.BoxGeometry(dW + 0.42, 0.28, 0.48), redMat, dx, dy + dH + 0.02, dz - 0.06); // York Red header accent
-        // Glazed double doors + sidelights + transom facing north (-Z) down the grand stairs
+        add(rp, new THREE.BoxGeometry(dW + 1.2, 0.26, 1.45), copeMat, dx, dy + dH + 0.22, dz - 0.55);
+        add(rp, new THREE.BoxGeometry(dW + 0.42, 0.28, 0.48), redMat, dx, dy + dH + 0.02, dz - 0.06);
         add(rp, new THREE.PlaneGeometry(dW - 0.16, dH - 0.14), doorGlass, dx, dy + dH / 2, dz - 0.23, 0, Math.PI, 0);
         for (const mx of [-2.22, -1.12, 0, 1.12, 2.22]) {
           add(rp, new THREE.BoxGeometry(0.09, dH, 0.14), blackPole, dx + mx, dy + dH / 2, dz - 0.24);
         }
-        add(rp, new THREE.BoxGeometry(dW, 0.10, 0.14), blackPole, dx, dy + 2.38, dz - 0.24); // transom bar
-        add(rp, new THREE.BoxGeometry(2.1, 0.055, 0.16), railMat, dx, dy + 1.06, dz - 0.26); // brushed steel push bars
+        add(rp, new THREE.BoxGeometry(dW, 0.10, 0.14), blackPole, dx, dy + 2.38, dz - 0.24);
+        add(rp, new THREE.BoxGeometry(2.1, 0.055, 0.16), railMat, dx, dy + 1.06, dz - 0.26);
       }
 
-      // 13b. Tall trimmed green hedge wall on east (left) embankment + low shrubs + 4 young green saplings
-      add(rp, new THREE.BoxGeometry(21.5, 3.25, 3.4), hedgeDark, 16.2, 2.25, -6.8);
-      for (let i = 0; i < 18; i++) {
-        const hx = 6.2 + i * 1.15;
-        add(rp, new THREE.DodecahedronGeometry(0.95, 1), i % 2 ? hedgeBright : hedgeDark, hx, 3.65 + (i % 2) * 0.12, -7.8, 0, i * 0.9, 0, 1.15, 0.65, 0.9);
-        add(rp, new THREE.DodecahedronGeometry(0.75, 1), bushMat, hx, 1.05, -8.85, 0, i * 1.3, 0, 1.2, 0.72, 0.95);
+      // 13b. East (left) embankment: poured-concrete retaining wall + trimmed layered hedge + 4 young saplings
+      add(rp, new THREE.BoxGeometry(20.6, 2.2, 4.2), wallMat, 16.0, 1.0, -6.8);
+      add(rp, new THREE.BoxGeometry(20.8, 0.16, 4.35), copeMat, 16.0, 2.12, -6.8);
+      add(rp, new THREE.BoxGeometry(20.0, 1.65, 3.2), hedgeDark, 16.0, 2.92, -6.8);
+      for (let i = 0; i < 16; i++) {
+        const hx = 6.6 + i * 1.25;
+        add(rp, new THREE.DodecahedronGeometry(0.88, 1), i % 2 ? hedgeBright : hedgeDark, hx, 3.72 + (i % 2) * 0.10, -6.8 + ((i % 3) - 1) * 0.35, 0, i * 0.9, 0, 1.20, 0.62, 1.05);
+        add(rp, new THREE.DodecahedronGeometry(0.68, 1), bushMat, hx, 1.15, -9.15, 0, i * 1.3, 0, 1.15, 0.68, 0.90);
       }
-      // 4 young slender green trees lined neatly along front of the hedge wall (matching Street View!)
       for (let i = 0; i < 4; i++) {
-        const tx = 8.4 + i * 4.6, tz = -8.9;
-        add(rp, new THREE.CylinderGeometry(0.045, 0.065, 2.0, 6), trunkMat, tx, 1.65, tz);
-        add(rp, new THREE.DodecahedronGeometry(1.05, 1), hedgeBright, tx, 3.05, tz, 0, i * 1.4, 0, 0.95, 1.25, 0.95);
+        const tx = 8.4 + i * 4.6, tz = -9.1;
+        add(rp, new THREE.CylinderGeometry(0.045, 0.065, 2.1, 6), trunkMat, tx, 1.65, tz);
+        add(rp, new THREE.DodecahedronGeometry(0.92, 1), hedgeBright, tx, 3.05, tz, 0, i * 1.4, 0, 0.92, 1.18, 0.92);
+        add(rp, new THREE.DodecahedronGeometry(0.66, 1), hedgeDark, tx + 0.28, 3.55, tz - 0.15, 0, i * 0.7, 0, 0.88, 1.0, 0.88);
       }
 
-      // 13c. Low concrete retaining planter + bright green shrubs on west (right) of stairs + crimson tree
-      add(rp, new THREE.BoxGeometry(6.8, 1.15, 5.4), wallMat, -8.9, 1.15, -5.8);
-      for (let i = 0; i < 6; i++) {
-        const sx = -11.4 + i * 1.1, sz = -7.2 + (i % 2) * 2.1;
-        add(rp, new THREE.DodecahedronGeometry(0.95, 1), i % 2 ? bushMat : hedgeBright, sx, 2.05, sz, 0, i * 1.1, 0, 1.25, 0.72, 1.1);
+      // 13c. West (right) tiered brutalist concrete retaining planters + lush organic shrubs + multi-cluster crimson tree
+      // Lower tier planter (Campus Walk level)
+      add(rp, new THREE.BoxGeometry(8.8, 2.2, 5.6), wallMat, -10.2, 0.95, -5.8);
+      add(rp, new THREE.BoxGeometry(9.0, 0.16, 5.8), copeMat, -10.2, 2.08, -5.8);
+      add(rp, new THREE.BoxGeometry(8.2, 0.12, 5.0), soilMat, -10.2, 2.12, -5.8);
+      for (const [sx, sz, rad, m] of [
+        [-13.0, -7.0, 1.15, hedgeBright], [-11.5, -5.2, 1.25, bushMat], [-10.0, -6.9, 1.10, hedgeDark],
+        [-8.6, -5.0, 1.20, hedgeBright], [-7.2, -6.7, 1.08, bushMat], [-12.6, -4.5, 0.95, hedgeDark],
+        [-9.6, -4.4, 1.05, hedgeBright], [-7.4, -4.6, 0.98, hedgeDark],
+      ]) {
+        add(rp, new THREE.DodecahedronGeometry(rad, 1), m, sx, 2.18 + rad * 0.42, sz, 0, sx * 1.3 + sz, 0, 1.28, 0.65, 1.12);
       }
-      // Crimson-purple ornamental tree framing the upper right side of the stairs
-      add(rp, new THREE.CylinderGeometry(0.11, 0.16, 2.8, 7), trunkMat, -6.6, 4.2, 1.6);
-      add(rp, new THREE.DodecahedronGeometry(2.1, 1), crimsonTree, -6.6, 6.7, 1.6, 0, 0.5, 0, 1.0, 1.25, 1.0);
+      // Mid/upper tier concrete retaining planter cleanly covering the sloped embankment beside the upper stairs
+      add(rp, new THREE.BoxGeometry(8.8, 4.45, 8.8), wallMat, -10.2, 2.02, 1.5);
+      add(rp, new THREE.BoxGeometry(9.0, 0.16, 9.0), copeMat, -10.2, 4.26, 1.5);
+      add(rp, new THREE.BoxGeometry(8.2, 0.12, 8.2), soilMat, -10.2, 4.30, 1.5);
+      for (const [sx, sz, rad, m] of [
+        [-13.0, -1.4, 1.22, hedgeDark], [-11.2, -1.0, 1.15, bushMat], [-9.2, -1.6, 1.18, hedgeBright],
+        [-7.4, -0.8, 1.10, hedgeDark], [-12.6, 1.4, 1.28, bushMat], [-11.0, 3.6, 1.25, hedgeBright],
+        [-8.8, 4.0, 1.20, hedgeDark], [-7.2, 2.2, 1.12, bushMat], [-13.2, 4.1, 1.05, hedgeDark],
+        [-10.2, 1.0, 1.08, hedgeBright],
+      ]) {
+        add(rp, new THREE.DodecahedronGeometry(rad, 1), m, sx, 4.34 + rad * 0.40, sz, 0, sx + sz * 1.7, 0, 1.30, 0.62, 1.15);
+      }
+      // Natural multi-clustered ornamental crimson tree rooted cleanly in the upper west planter (clear of stairs)
+      {
+        const tx = -9.4, tz = 1.8, ty = 4.30;
+        add(rp, new THREE.CylinderGeometry(0.09, 0.15, 2.35, 8), trunkMat, tx, ty + 1.15, tz);
+        add(rp, new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), trunkMat, tx + 0.35, ty + 2.35, tz - 0.15, 0, 0, -0.45);
+        add(rp, new THREE.CylinderGeometry(0.05, 0.08, 1.1, 6), trunkMat, tx - 0.32, ty + 2.25, tz + 0.22, 0.35, 0, 0.42);
+        add(rp, new THREE.DodecahedronGeometry(1.35, 1), crimsonDark, tx, ty + 3.25, tz, 0, 0.4, 0, 1.15, 0.95, 1.10);
+        add(rp, new THREE.DodecahedronGeometry(1.05, 1), crimsonLight, tx + 0.85, ty + 3.75, tz - 0.35, 0, 1.2, 0, 1.10, 0.88, 1.00);
+        add(rp, new THREE.DodecahedronGeometry(0.98, 1), crimsonLight, tx - 0.78, ty + 3.55, tz + 0.42, 0, 2.1, 0, 1.05, 0.90, 1.05);
+        add(rp, new THREE.DodecahedronGeometry(0.88, 1), crimsonDark, tx + 0.12, ty + 4.35, tz + 0.15, 0, 0.9, 0, 1.10, 0.85, 1.00);
+      }
 
-      // 13d. Foreground black modern Campus Walk lamp pole + York wayfinding sign at left edge of stairs
-      add(rp, new THREE.CylinderGeometry(0.07, 0.09, 5.2, 8), blackPole, 5.8, 3.25, -9.4);
-      add(rp, new THREE.CylinderGeometry(0.28, 0.22, 0.20, 10), blackPole, 5.8, 5.88, -9.4);
-      add(rp, new THREE.CylinderGeometry(0.04, 0.045, 2.8, 6), railMat, 7.2, 2.05, -10.1);
-      add(rp, new THREE.BoxGeometry(0.55, 0.85, 0.05), whiteMat, 7.2, 2.95, -10.1);
-      add(rp, new THREE.BoxGeometry(0.56, 0.24, 0.06), redMat, 7.2, 3.28, -10.1);
+      // 13d. Foreground black modern Campus Walk lamp pole + crisp York "Ross Building" wayfinding sign
+      add(rp, new THREE.CylinderGeometry(0.07, 0.09, 5.2, 8), blackPole, 5.9, 3.25, -9.8);
+      add(rp, new THREE.CylinderGeometry(0.28, 0.22, 0.20, 10), blackPole, 5.9, 5.88, -9.8);
+      {
+        const rsC = document.createElement('canvas'); rsC.width = 256; rsC.height = 384;
+        const rsc = rsC.getContext('2d');
+        rsc.fillStyle = '#f2f1ed'; rsc.fillRect(0, 0, 256, 384);
+        rsc.fillStyle = '#c8102e'; rsc.fillRect(0, 0, 256, 98);
+        rsc.fillStyle = '#ffffff'; rsc.fillRect(18, 18, 34, 48);
+        rsc.fillStyle = '#c8102e'; rsc.font = 'bold 28px sans-serif'; rsc.fillText('Y', 26, 52);
+        rsc.fillStyle = '#242629'; rsc.font = 'bold 28px sans-serif';
+        rsc.fillText('Ross', 22, 152);
+        rsc.fillText('Building', 22, 188);
+        rsc.fillStyle = '#75797f'; rsc.font = '18px sans-serif';
+        rsc.fillText('North Podium', 22, 232);
+        rsc.strokeStyle = '#d4d2cc'; rsc.lineWidth = 4; rsc.strokeRect(2, 2, 252, 380);
+        const rSignMat = texMat(rsC, { side: THREE.DoubleSide });
+        add(rp, new THREE.CylinderGeometry(0.045, 0.05, 3.1, 8), railMat, 7.2, 1.95, -10.3);
+        add(rp, new THREE.BoxGeometry(0.76, 1.12, 0.06), copeMat, 7.62, 2.85, -10.3);
+        add(rp, new THREE.PlaneGeometry(0.72, 1.08), rSignMat, 7.62, 2.85, -10.335, 0, Math.PI, 0);
+        add(rp, new THREE.PlaneGeometry(0.72, 1.08), rSignMat, 7.62, 2.85, -10.265);
+      }
 
       root.add(rp);
     }
@@ -1441,26 +1714,6 @@ export const yorkCampusLandmarks = {
       add(fsc, new THREE.BoxGeometry(fW + 4.4, 0.65, 4.4), darkBronze, 0, 13.68, 1.65);
       add(fsc, new THREE.BoxGeometry(fW + 4.8, 0.36, 4.8), darkBronze, 0, 14.08, 1.85); // crisp tapered overhang eave
 
-      // 18d. West-corner red-brick tower with open pale-steel geometric lattice crown (left side of 84 York Blvd photo!)
-      const tx = -41.4, tz = -1.6;
-      add(fsc, new THREE.BoxGeometry(5.6, 14.4, 5.4), brickDark, tx, 7.0, tz);
-      add(fsc, new THREE.BoxGeometry(5.8, 0.32, 5.6), creamCol, tx, 14.3, tz);
-      // Open geometric pale-steel lattice crown frame rising 4.4 m above the brick tower
-      const lBase = 14.45, lH = 4.4, lW = 4.6;
-      for (const sx of [-lW / 2, 0, lW / 2]) for (const sz of [-lW / 2, lW / 2]) {
-        add(fsc, new THREE.BoxGeometry(0.14, lH, 0.14), silverMat, tx + sx, lBase + lH / 2, tz + sz);
-      }
-      for (const sy of [lBase + 0.1, lBase + lH / 2, lBase + lH]) {
-        add(fsc, new THREE.BoxGeometry(lW + 0.14, 0.14, 0.14), silverMat, tx, sy, tz + lW / 2);
-        add(fsc, new THREE.BoxGeometry(lW + 0.14, 0.14, 0.14), silverMat, tx, sy, tz - lW / 2);
-        add(fsc, new THREE.BoxGeometry(0.14, 0.14, lW + 0.14), silverMat, tx - lW / 2, sy, tz);
-        add(fsc, new THREE.BoxGeometry(0.14, 0.14, lW + 0.14), silverMat, tx + lW / 2, sy, tz);
-      }
-      // Diagonal cross-braces on the front & back of the steel lattice crown
-      for (const sz of [-lW / 2, lW / 2]) {
-        add(fsc, new THREE.BoxGeometry(0.10, lH * 1.32, 0.10), silverMat, tx, lBase + lH / 2, tz + sz, 0, 0, 0.78);
-        add(fsc, new THREE.BoxGeometry(0.10, lH * 1.32, 0.10), silverMat, tx, lBase + lH / 2, tz + sz, 0, 0, -0.78);
-      }
       // Crimson-red ornamental shrub cluster on the left sidewalk island (matching Street View!)
       for (let i = 0; i < 5; i++) {
         add(fsc, new THREE.DodecahedronGeometry(0.75 + (i % 2) * 0.25, 1), crimsonBush, -34.2 + i * 0.95, 0.58, 7.6 + (i % 2) * 0.65, 0, i, 0, 1.3, 0.72, 1.1);

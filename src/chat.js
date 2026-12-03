@@ -58,7 +58,7 @@ export function campusChat(stanford, triton) {
   const log = el('div', 'gc-log'), help = el('div', 'gc-help');
   const pillName = el('span', '', 'Campus chat'), key = el('kbd'), unread = el('i');
   pill.type = x.type = 'button'; pill.append(pillName, key, unread); head.append(pill, x);
-  const input = el('input', 'gc-in'); input.type = 'text'; input.maxLength = G_MAX; input.placeholder = 'Say something to all of campus'; input.autocomplete = 'off'; input.spellcheck = false; input.enterKeyHint = 'send';
+  const input = el('input', 'gc-in'); input.type = 'text'; input.maxLength = G_MAX; input.placeholder = 'Say something… (Enter again to exit)'; input.autocomplete = 'off'; input.spellcheck = false; input.enterKeyHint = 'send';
   input.setAttribute('aria-label', 'Campus chat message');
   const signIn = el('button', 'gc-in', 'Sign in to chat'); signIn.type = 'button';
   box.append(log, head, input, signIn, help); document.body.append(box);
@@ -71,7 +71,7 @@ export function campusChat(stanford, triton) {
     unread.textContent = unseen ? String(Math.min(unseen, 99)) : '';
     const can = net.stanford;
     input.style.display = open && can ? '' : 'none'; signIn.style.display = open && !can ? '' : 'none';
-    help.textContent = `${label('chat')} talk nearby · ${label('tag')} challenge someone to tag`;
+    help.textContent = `${label('globalchat')} send / exit · ${label('chat')} talk nearby · ${label('tag')} challenge to tag`;
   };
 
   function line(m, peek) {
@@ -136,7 +136,7 @@ export function campusChat(stanford, triton) {
     if (e.code !== (set.code?.('globalchat') ?? 'Enter') && !(e.code === 'NumpadEnter' && set.code?.('globalchat') === 'Enter')) return;
     if (!document.body.classList.contains('in-game')) return;
     e.preventDefault(); e.stopPropagation();
-    show(!open || !net.stanford ? true : open);
+    show(!open);
     if (open && net.stanford) input.focus({ preventScroll: true });
   }, true);
   net.on('close', () => refresh());

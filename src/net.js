@@ -249,7 +249,7 @@ export async function multiplayer(stanford, triton) {
     if (!enabled) return hint('Turn on "Show other players" in Settings to chat');
     if (ws?.readyState !== 1) return hint('Connecting…');
     lastSaid = '';
-    openInput('chat', 'Say something', SAY_MAX);
+    openInput('chat', 'Say something… (Enter again to exit)', SAY_MAX);
   }
 
   // ---- notes pinned to places. The list comes over HTTP (cached at the edge); the room pushes additions and removals,

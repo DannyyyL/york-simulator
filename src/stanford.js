@@ -20,6 +20,7 @@ import { isMobile } from './touch.js';
 import { createWater, addWaterQuad } from './water.js'; // ponds: surfaces, splashes
 import { swimPose } from './swim.js';
 import { bsbFirstStudentCorridor, yorkCampusLandmarks } from './landmarks-york.js';
+import { lassondeLandmarks } from './landmarks-lassonde.js';
 import { addYorkEntrances } from './entrances-york.js';
 const PACK = await loadWorld({ onProgress: f => window.__tritonLoad?.progress(f) });
 const { data, dtmMeta, dtmBuf, outMeta, outBuf, LIDAR, LIDAR_TREES } = PACK;
@@ -1659,8 +1660,8 @@ function addBuilding(rings, h, S, { id = null, idx = null, base = null, ground =
 // Hand-placed lines and posts (landmark outlines, trunks, props). `top`: the height they stop blocking at, so you
 // can stand on a roof or swing over a tree; landmark lines without one get it from the drawn walls beside them.
 const CELL = 16, grid = new Map(), cellKey = (i, j) => (i + 4096) * 8192 + (j + 4096), segs = [];
-function addSeg(ax, az, bx, bz, r = 0, top = Infinity) {
-  const s = [ax, az, bx, bz, r, top]; segs.push(s);
+function addSeg(ax, az, bx, bz, r = 0, top = Infinity, isTree = false) {
+  const s = [ax, az, bx, bz, r, top, isTree]; segs.push(s);
   const i0 = Math.floor((Math.min(ax, bx) - r - 1) / CELL), i1 = Math.floor((Math.max(ax, bx) + r + 1) / CELL);
   const j0 = Math.floor((Math.min(az, bz) - r - 1) / CELL), j1 = Math.floor((Math.max(az, bz) + r + 1) / CELL);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
@@ -1670,11 +1671,13 @@ function addSeg(ax, az, bx, bz, r = 0, top = Infinity) {
 const STEP_UP = 0.55, BODY_H = 1.75, push = { x: 0, z: 0, n: 0 };
 // Pushes pos (feet; y used when it has one) out of lines, posts and the drawn walls. Returns the total push
 // (push.x, push.z; push.n = how many contacts), which the mover turns into wall normals.
-function collide(pos, rad = 0.45) {
+// While riding a bike, tree trunk colliders are skipped so biking never snags on trees.
+function collide(pos, rad = 0.45, skipTrees = !!window.triton?.player?.riding) {
   push.x = push.z = 0; push.n = 0;
   const y = Number.isFinite(pos.y) ? pos.y : -1e9;
   for (let pass = 0; pass < 2; pass++) {
-    for (const [ax, az, bx, bz, r, top] of grid.get(cellKey(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))) ?? []) {
+    for (const [ax, az, bx, bz, r, top, isTree] of grid.get(cellKey(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))) ?? []) {
+      if (isTree && skipTrees) continue;
       if (top < y + STEP_UP) continue;
       const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez;
       const t = L2 > 0 ? Math.min(1, Math.max(0, ((pos.x - ax) * ex + (pos.z - az) * ez) / L2)) : 0;
@@ -2636,7 +2639,7 @@ function walkOverlay(roots) {
 }
 
 // ---------------------------------------------------------------- landmark modules
-const LANDMARKS = [bsbFirstStudentCorridor, yorkCampusLandmarks];
+const LANDMARKS = [bsbFirstStudentCorridor, yorkCampusLandmarks, lassondeLandmarks];
 
 // ---------------------------------------------------------------- the app
 const start = { x: -100.3, z: 34.3, yaw: -1.32 };
@@ -2781,7 +2784,7 @@ createApp({
       const k = PINNED.get(lidarTrees[i]) === 1 ? 6 : speciesOf(x, z, h, crown, i), [ph, pc] = protos[k].size;
       const sxz = Math.min(3, Math.max(0.4, crown / pc)), sy = Math.min(3, Math.max(0.4, h / ph));
       trees.plant(k, x, z, sxz, sy, hashOf(i) * 6.28, h, Math.max(crown, 1.5));
-      addSeg(x, z, x, z, Math.min(1.2, 0.3 + crown * 0.06), heightAt(x, z) + h * 0.45);
+      addSeg(x, z, x, z, Math.min(1.2, 0.3 + crown * 0.06), heightAt(x, z) + h * 0.45, true);
       if (crown < 2.5 || inLassondeZone(x, z) || inCorridor(x, z)) return;
       const lawn = gp.lushAt(x, z) > 0.5, u = hashOf(i + 0.3), n = lawn ? 0 : u < 0.35 ? 0 : u < 0.8 ? 1 : 2;
       for (let j = 0; j < n; j++) {
@@ -2797,7 +2800,7 @@ createApp({
       const k = kind === 1 ? 6 : speciesOf(x, z, 9, 3.6, i + 99999), h = kind === 1 ? 14 : 9, crown = kind === 1 ? 3.2 : 3.6;
       const [ph, pc] = protos[k].size;
       trees.plant(k, x, z, crown / pc, h / ph, hashOf(i + 0.2) * 6.28, h, crown);
-      addSeg(x, z, x, z, 0.5, heightAt(x, z) + h * 0.45);
+      addSeg(x, z, x, z, 0.5, heightAt(x, z) + h * 0.45, true);
     });
 
     stage('plant');
