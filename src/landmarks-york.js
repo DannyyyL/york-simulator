@@ -833,9 +833,11 @@ export const yorkCampusLandmarks = {
       parked(-306.5, 53.5, rotY + Math.PI / 2, carDark, false); // dark car at east end
     }
 
-    // 11. Curtis Lecture Halls (CLH) Campus Walk north facade: cantilevered brutalist upper bay with continuous
-    //     blue ribbon window, recessed 4-leaf dark-framed entrance alcove, concrete ramp + steel handrails,
-    //     red-and-white York wayfinding sign, black modern light pole, climbing ivy, and twin rooftop penthouses.
+    // 11. Curtis Lecture Halls (CLH, 125 Campus Walk) north facade: vertical board-formed brutalist concrete
+    //     cantilevered upper bay with undivided ribbon windows & deep shadow soffit, bush-hammered exposed-aggregate
+    //     ground walls framed by smooth concrete lintel/borders, 4-leaf dark-bronze entrance with heavy transom beam
+    //     & vertical pull handles, concrete curb ramp with single-bar galvanized handrails, York 125 Campus Walk sign,
+    //     stainless recycling station, refined ivy/landscaping, and stepped brutalist rooftop penthouses.
     {
       const cx = -270.5, cz = 12.5; // exact midpoint of north central bay (vertices 35..36)
       const yG = heightAt(cx, cz);
@@ -846,159 +848,275 @@ export const yorkCampusLandmarks = {
       clh.rotation.y = Math.atan2(-0.3020, -0.9533);
       const toW = (lx, lz) => [cx - lz * 0.3020 - lx * 0.9533, cz - lz * 0.9533 + lx * 0.3020];
 
-      // Brutalist horizontally ribbed/board-formed weathered concrete texture
-      const concC = document.createElement('canvas');
-      concC.width = 512; concC.height = 512;
-      const cc = concC.getContext('2d');
-      cc.fillStyle = '#a29e96'; cc.fillRect(0, 0, 512, 512);
-      for (let y = 0; y < 512; y += 8) {
-        cc.fillStyle = (y % 16 === 0) ? 'rgba(65,62,58,0.14)' : 'rgba(235,232,224,0.08)';
-        cc.fillRect(0, y, 512, 3);
-      }
-      for (let x = 0; x < 512; x += 64) {
-        cc.fillStyle = 'rgba(55,52,48,0.12)';
-        cc.fillRect(x, 0, 2, 512);
-      }
-      // Subtle top concrete weathering gradient
-      const wg = cc.createLinearGradient(0, 0, 0, 140);
-      wg.addColorStop(0, 'rgba(62,60,56,0.28)'); wg.addColorStop(1, 'rgba(62,60,56,0)');
-      cc.fillStyle = wg; cc.fillRect(0, 0, 512, 140);
-      const brutalMat = texMat(concC);
+      // 11-tex1: Authentic vertical board-formed / fluted brutalist concrete (with panel joints, lift seams, tie-rod holes & rain streaks)
+      const makeVertBoardTex = (w, h, panelW, liftStep) => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.fillStyle = '#a7a197'; g.fillRect(0, 0, w, h);
+        // Fine vertical board-form fluting & tonal variation
+        for (let x = 0; x < w; x += 6) {
+          g.fillStyle = (x % 12 === 0) ? 'rgba(64,59,52,0.13)' : 'rgba(235,230,220,0.08)';
+          g.fillRect(x, 0, 2, h);
+        }
+        // Crisp vertical panel seam joints + subtle vertical rain-streak weathering under each joint
+        for (let x = 0; x < w; x += panelW) {
+          g.fillStyle = 'rgba(48,44,39,0.34)'; g.fillRect(x, 0, 2, h);
+          const rg = g.createLinearGradient(0, 0, 0, Math.min(h, 110));
+          rg.addColorStop(0, 'rgba(46,42,36,0.36)'); rg.addColorStop(1, 'rgba(46,42,36,0)');
+          g.fillStyle = rg; g.fillRect(x - 6, 0, 14, Math.min(h, 110));
+        }
+        // Horizontal concrete pour lift seams + recessed tie-rod hole pairs
+        if (liftStep > 0) {
+          for (let y = liftStep; y < h; y += liftStep) {
+            g.fillStyle = 'rgba(50,46,40,0.32)'; g.fillRect(0, y, w, 2);
+          }
+          g.fillStyle = 'rgba(42,38,34,0.48)';
+          for (let y = Math.round(liftStep * 0.35); y < h; y += liftStep) {
+            for (let x = Math.round(panelW * 0.25); x < w; x += Math.round(panelW * 0.5)) {
+              g.fillRect(x - 1, y - 1, 3, 3);
+            }
+          }
+        }
+        // Top drip weathering gradient
+        const wg = g.createLinearGradient(0, 0, 0, Math.round(h * 0.32));
+        wg.addColorStop(0, 'rgba(54,50,44,0.28)'); wg.addColorStop(1, 'rgba(54,50,44,0)');
+        g.fillStyle = wg; g.fillRect(0, 0, w, Math.round(h * 0.32));
+        return texMat(c);
+      };
+      const brutalVertMat = makeVertBoardTex(512, 512, 64, 170);
+      const spandrelVertMat = makeVertBoardTex(1024, 128, 72, 0);
 
-      const concLight = styleMat('#b8b3aa', '#ccc7be', yG, yG + 12);
-      const concShade = styleMat('#7a7771', '#918d86', yG, yG + 10);
-      const concDark = styleMat('#585652', '#6e6c67', yG, yG + 10);
-      const ribbonGlass = styleMat('#385e87', '#6c98c4', yG + 4.5, yG + 8.0);
-      const doorGlass = styleMat('#1b242e', '#324659', yG, yG + 4.0, { shadeScale: 0.4, nightGlow: '#4a3a24' });
-      const darkBronze = styleMat('#202226', '#33363c', yG, yG + 10);
-      const steelMat = styleMat('#adb3ba', '#dce1e6', yG, yG + 5);
+      // 11-tex2: Coarse bush-hammered exposed-aggregate ground wall panels framed by smooth pale concrete borders
+      const bushC = document.createElement('canvas');
+      bushC.width = 512; bushC.height = 256;
+      const bg = bushC.getContext('2d');
+      bg.fillStyle = '#9c968b'; bg.fillRect(0, 0, 512, 256);
+      // Deterministic bush-hammered aggregate speckles
+      let seed = 1337;
+      for (let i = 0; i < 6500; i++) {
+        seed = (seed * 16807) % 2147483647;
+        const px = seed % 512;
+        seed = (seed * 16807) % 2147483647;
+        const py = seed % 256;
+        bg.fillStyle = (i & 1) ? 'rgba(58,54,48,0.24)' : 'rgba(225,220,210,0.20)';
+        bg.fillRect(px, py, 2, 2);
+      }
+      // Smooth recessed pale-concrete perimeter border strips & center vertical joint (matching clh_ext_6.jpg)
+      bg.fillStyle = '#b4afa5';
+      bg.fillRect(0, 0, 512, 16); bg.fillRect(0, 240, 512, 16);
+      bg.fillRect(0, 0, 14, 256); bg.fillRect(498, 0, 14, 256);
+      bg.fillRect(250, 0, 12, 256);
+      bg.fillStyle = 'rgba(58,54,48,0.34)';
+      bg.fillRect(0, 16, 512, 2); bg.fillRect(256, 0, 2, 256);
+      const bushHammerMat = texMat(bushC);
+
+      const concLight = styleMat('#b9b4aa', '#cec9bf', yG, yG + 12);
+      const concShade = styleMat('#8f8a81', '#a6a097', yG, yG + 10);
+      const concDark = styleMat('#44423e', '#5a5752', yG, yG + 10);
+      const soffitDark = styleMat('#302e2b', '#44413d', yG, yG + 6);
+      const ribbonGlass = styleMat('#3a5772', '#6b8fae', yG + 4.5, yG + 8.0, { nightGlow: '#2c261e' });
+      const doorGlass = styleMat('#1b242e', '#324659', yG, yG + 4.0, { shadeScale: 0.4, nightGlow: '#3c2f1e' });
+      const darkBronze = styleMat('#1f2125', '#33363c', yG, yG + 10);
+      const steelMat = styleMat('#aeb4bb', '#dce1e6', yG, yG + 5);
       const blackPole = styleMat('#1c1e22', '#2f3238', yG, yG + 6);
-      const ivyDark = styleMat('#294d23', '#3e6e31', yG, yG + 9.5);
-      const ivyBright = styleMat('#3f722d', '#5c943e', yG, yG + 9.5);
-      const crimsonTree = styleMat('#4d2530', '#6e3442', yG, yG + 10);
-      const shrubMat = styleMat('#385c2b', '#56823b', yG, yG + 2.5);
-      const flowerMat = styleMat('#dad7cc', '#f2f0e6', yG, yG + 2.0);
+      const binBlue = styleMat('#1b5fb0', '#2d82e0', yG, yG + 3);
+      const binSteel = styleMat('#8d939a', '#b6bcc4', yG, yG + 3);
+      const yorkRed = styleMat('#b8112a', '#d61c38', yG, yG + 3);
+      const ivyDark = styleMat('#274a22', '#3c6b30', yG, yG + 9.5);
+      const ivyBright = styleMat('#3c6d2b', '#5a913d', yG, yG + 9.5);
+      const crimsonDark = styleMat('#502430', '#6d3242', yG, yG + 10);
+      const crimsonLight = styleMat('#6e3242', '#914559', yG, yG + 10);
+      const shrubMat = styleMat('#335627', '#507d37', yG, yG + 2.5);
       const soilMat = styleMat('#3e3328', '#524436', yG, yG + 1.0);
+      const fixtureGlow = styleMat('#e4e0d4', '#f7f4ea', yG + 3, yG + 5, { shadeScale: 0.15, nightGlow: '#524126' });
 
-      // 11a. Flanking brutalist concrete north walls covering auto-windows (east -X and west +X wings)
-      add(clh, new THREE.BoxGeometry(26.1, 9.1, 0.55), brutalMat, -23.6, yG + 4.55, -1.62);
-      add(clh, new THREE.BoxGeometry(26.1, 0.24, 0.72), concDark, -23.6, yG + 9.15, -1.58);
-      add(clh, new THREE.BoxGeometry(26.0, 9.1, 0.55), brutalMat, 23.6, yG + 4.55, -1.72);
-      add(clh, new THREE.BoxGeometry(26.0, 0.24, 0.72), concDark, 23.6, yG + 9.15, -1.68);
-      // Twin concrete mechanical penthouses rising behind roofline (visible on left & right of Photo 2)
-      add(clh, new THREE.BoxGeometry(8.6, 2.85, 6.4), concShade, -12.6, yG + 10.45, -7.2);
-      add(clh, new THREE.BoxGeometry(9.2, 3.05, 6.6), concShade, 13.0, yG + 10.55, -7.4);
+      // 11a. Flanking vertical board-formed brutalist north wing walls + stepped rooftop mechanical/lecture-hall volumes
+      add(clh, new THREE.BoxGeometry(26.1, 9.1, 0.55), brutalVertMat, -23.6, yG + 4.55, -1.62);
+      add(clh, new THREE.BoxGeometry(26.1, 0.22, 0.72), concDark, -23.6, yG + 9.15, -1.58);
+      add(clh, new THREE.BoxGeometry(26.0, 9.1, 0.55), brutalVertMat, 23.6, yG + 4.55, -1.72);
+      add(clh, new THREE.BoxGeometry(26.0, 0.22, 0.72), concDark, 23.6, yG + 9.15, -1.68);
+      // Stepped brutalist concrete rooftop penthouses clad in matching vertical board-formed concrete
+      add(clh, new THREE.BoxGeometry(8.8, 2.95, 6.6), brutalVertMat, -12.6, yG + 10.50, -7.2);
+      add(clh, new THREE.BoxGeometry(8.95, 0.18, 6.75), concDark, -12.6, yG + 12.02, -7.2);
+      add(clh, new THREE.BoxGeometry(9.4, 3.15, 6.8), brutalVertMat, 13.0, yG + 10.60, -7.4);
+      add(clh, new THREE.BoxGeometry(9.55, 0.18, 6.95), concDark, 13.0, yG + 12.22, -7.4);
 
-      // 11b. Iconic cantilevered 2nd-floor concrete bay (21.6 m wide, projecting proudly over ground alcove)
+      // 11b. Iconic cantilevered 2nd-floor vertical-board brutalist concrete bay + undivided ribbon window + deep shadow soffit
       const bayW = 21.6;
-      add(clh, new THREE.BoxGeometry(bayW, 0.88, 3.55), brutalMat, 0, yG + 4.78, 0.05); // cantilevered lower fascia & deep soffit
-      add(clh, new THREE.BoxGeometry(bayW, 1.85, 3.55), brutalMat, 0, yG + 8.38, 0.05); // upper brutalist parapet beam
-      add(clh, new THREE.BoxGeometry(bayW + 0.16, 0.22, 3.70), concDark, 0, yG + 9.34, 0.05); // roof coping lip
+      add(clh, new THREE.BoxGeometry(bayW, 0.96, 3.60), spandrelVertMat, 0, yG + 4.82, 0.08); // cantilevered lower spandrel beam
+      add(clh, new THREE.BoxGeometry(bayW - 0.1, 0.36, 3.30), soffitDark, 0, yG + 4.26, -0.02); // deep dark shadow soffit band
+      add(clh, new THREE.BoxGeometry(bayW, 1.85, 3.60), spandrelVertMat, 0, yG + 8.38, 0.08); // upper brutalist parapet beam
+      add(clh, new THREE.BoxGeometry(bayW + 0.16, 0.22, 3.74), concDark, 0, yG + 9.34, 0.08); // roof coping lip
       for (const s of [-1, 1]) {
-        add(clh, new THREE.BoxGeometry(0.75, 2.30, 3.52), brutalMat, s * (bayW / 2 - 0.37), yG + 6.32, 0.05);
+        add(clh, new THREE.BoxGeometry(0.75, 2.26, 3.56), brutalVertMat, s * (bayW / 2 - 0.37), yG + 6.38, 0.08);
       }
-      // Continuous recessed blue-tinted clerestory ribbon window + crisp dark vertical mullions
-      add(clh, new THREE.BoxGeometry(bayW - 1.4, 2.24, 0.40), concDark, 0, yG + 6.32, 1.38);
-      add(clh, new THREE.PlaneGeometry(bayW - 1.5, 2.18), ribbonGlass, 0, yG + 6.32, 1.62);
+      // Continuous undivided tall-pane ribbon window (NO horizontal mid-transom bar, matching clh_ext_6.jpg)
+      add(clh, new THREE.BoxGeometry(bayW - 1.4, 2.22, 0.38), concDark, 0, yG + 6.38, 1.42);
+      add(clh, new THREE.PlaneGeometry(bayW - 1.5, 2.16), ribbonGlass, 0, yG + 6.38, 1.65);
       for (let mx = -9.6; mx <= 9.6; mx += 1.6) {
-        add(clh, new THREE.BoxGeometry(0.11, 2.24, 0.18), darkBronze, mx, yG + 6.32, 1.70);
+        add(clh, new THREE.BoxGeometry(0.11, 2.22, 0.18), darkBronze, mx, yG + 6.38, 1.72);
       }
-      add(clh, new THREE.BoxGeometry(bayW - 1.4, 0.10, 0.18), darkBronze, 0, yG + 5.75, 1.71);
-      add(clh, new THREE.BoxGeometry(bayW - 1.4, 0.16, 0.34), concLight, 0, yG + 5.20, 1.78);
+      add(clh, new THREE.BoxGeometry(bayW - 1.4, 0.12, 0.24), darkBronze, 0, yG + 5.28, 1.76); // crisp dark window sill frame
 
-      // 11c. Shaded recessed ground-level alcove (proud of w29003786's z=0 wall) + wide 4-leaf dark-bronze glass entrance
+      // 11c. Recessed ground-level alcove: smooth horizontal concrete lintel + bush-hammered flanking panels + 4-leaf bronze portal
+      add(clh, new THREE.BoxGeometry(bayW - 0.2, 0.72, 0.75), concShade, 0, yG + 3.88, 0.48); // smooth continuous concrete lintel band
       for (const s of [-1, 1]) {
-        add(clh, new THREE.BoxGeometry(7.55, 4.65, 0.85), concShade, s * 7.0, yG + 2.15, 0.55); // outer flanking concrete walls
+        add(clh, new THREE.BoxGeometry(7.55, 3.65, 0.80), bushHammerMat, s * 7.0, yG + 1.78, 0.50); // coarse bush-hammered aggregate panels
       }
-      add(clh, new THREE.BoxGeometry(6.9, 1.10, 0.55), concShade, 0, yG + 3.92, 0.32); // shaded lintel over alcove doors
-      // Wide 4-leaf dark-bronze entrance portal (6.4 m x 3.65 m) set cleanly in front of z=0 wall under the 1.5 m overhang
-      const dW = 6.4, dH = 3.65, dZ = 0.28;
-      add(clh, new THREE.BoxGeometry(dW + 0.32, dH + 0.16, 0.36), darkBronze, 0, yG + dH / 2 - 0.1, dZ);
-      add(clh, new THREE.PlaneGeometry(dW - 0.12, dH - 0.10), doorGlass, 0, yG + dH / 2 - 0.1, dZ + 0.20);
+      // Small square exterior wall light fixture on smooth concrete lintel just east (left) of doorway
+      add(clh, new THREE.BoxGeometry(0.24, 0.24, 0.16), darkBronze, -3.55, yG + 3.84, 0.90);
+      add(clh, new THREE.BoxGeometry(0.18, 0.18, 0.06), fixtureGlow, -3.55, yG + 3.84, 0.97);
+
+      // Wide 4-leaf dark-bronze entrance portal with heavy 0.44 m solid transom header beam & 2 wide upper transom panes
+      const dW = 6.4, dH = 3.55, dZ = 0.28;
+      add(clh, new THREE.BoxGeometry(dW + 0.30, dH + 0.16, 0.36), darkBronze, 0, yG + dH / 2 - 0.05, dZ);
+      add(clh, new THREE.PlaneGeometry(dW - 0.12, dH - 0.10), doorGlass, 0, yG + dH / 2 - 0.05, dZ + 0.20);
+      // Heavy solid dark-bronze transom header beam (~0.44 m tall) separating doors from 2 wide upper transom panes
+      add(clh, new THREE.BoxGeometry(dW + 0.08, 0.44, 0.22), darkBronze, 0, yG + 2.42, dZ + 0.24);
+      // Upper transom: ONLY 1 center vertical mullion + outer frame (2 wide glass panes above header)
+      for (const mx of [-3.12, 0, 3.12]) {
+        add(clh, new THREE.BoxGeometry(0.10, 0.95, 0.16), darkBronze, mx, yG + 3.05, dZ + 0.24);
+      }
+      // Lower 4-leaf doors: 5 vertical stiles + vertical silver/chrome door pull handles on pairs
       for (const mx of [-3.12, -1.56, 0, 1.56, 3.12]) {
-        add(clh, new THREE.BoxGeometry(0.10, dH, 0.16), darkBronze, mx, yG + dH / 2 - 0.1, dZ + 0.24);
+        add(clh, new THREE.BoxGeometry(0.12, 2.35, 0.16), darkBronze, mx, yG + 1.12, dZ + 0.25);
       }
-      add(clh, new THREE.BoxGeometry(dW, 0.12, 0.18), darkBronze, 0, yG + 2.48, dZ + 0.24); // transom bar
-      add(clh, new THREE.BoxGeometry(dW - 0.3, 0.06, 0.20), steelMat, 0, yG + 1.12, dZ + 0.26); // silver push bars across all 4 leaves
+      for (const px of [-1.72, -1.40, -0.16, 0.16, 1.40, 1.72]) {
+        add(clh, new THREE.BoxGeometry(0.035, 0.38, 0.14), steelMat, px, yG + 1.12, dZ + 0.28);
+      }
 
-      // 11d. Concrete accessible ramp + low retaining curb + brushed-steel tubular handrails (right side of alcove)
-      const rampPts = [3.8, 12.8];
-      const rampLen = rampPts[1] - rampPts[0];
-      add(clh, new THREE.BoxGeometry(rampLen, 0.42, 2.1), concLight, 8.3, yG + 0.12, 2.05);
-      add(clh, new THREE.BoxGeometry(rampLen + 0.3, 0.56, 0.28), concLight, 8.3, yG + 0.28, 3.12);
-      add(clh, new THREE.BoxGeometry(0.28, 0.56, 2.3), concLight, 3.8, yG + 0.28, 2.05);
-      for (const rz of [1.18, 3.12]) {
-        add(clh, new THREE.BoxGeometry(rampLen, 0.05, 0.05), steelMat, 8.3, yG + 1.18, rz);
-        add(clh, new THREE.BoxGeometry(rampLen, 0.04, 0.04), steelMat, 8.3, yG + 0.86, rz);
-        for (let rx = 3.9; rx <= 12.7; rx += 1.75) {
-          add(clh, new THREE.CylinderGeometry(0.026, 0.026, 0.72, 6), steelMat, rx, yG + 0.84, rz);
+      // 11d. Natural poured-concrete accessible entrance ramp flowing straight from Campus Walk into the 4-leaf doorway,
+      //      aligned cleanly to both door jambs with segmented concrete curbs & single-bar galvanized handrails
+      {
+        const rCx = 0.25, rW = 6.2; // spans x in [-2.85, +3.35], opening cleanly into all 4 entrance doors
+        const zTop = 2.4, zBot = 8.5, rLen = zBot - zTop;
+        const [wxL, wzL] = toW(rCx - rW / 2, zBot), [wxR, wzR] = toW(rCx + rW / 2, zBot);
+        const yBot = Math.max(heightAt(wxL, wzL), heightAt(wxR, wzR)) + 0.04;
+        const yTop = Math.max(yG + 0.14, yBot + 0.06);
+        const dy = yTop - yBot;
+        const pitch = Math.atan2(dy, rLen);
+        // Flush pale poured-concrete entrance landing directly in front of all 4 glass doors
+        add(clh, new THREE.BoxGeometry(rW + 0.8, 0.42, 2.35), concLight, rCx, yTop - 0.21, 1.45);
+        // Smooth sloped concrete ramp deck seamlessly connecting Campus Walk to entrance landing
+        const hyp = Math.hypot(rLen, dy);
+        add(clh, new THREE.BoxGeometry(rW, 0.36, hyp + 0.25), concLight, rCx, (yTop + yBot) / 2 - 0.18, (zTop + zBot) / 2, pitch, 0, 0);
+
+        // Flanking smooth-sloped concrete curbs + single-bar galvanized tubular steel handrails on both sides
+        // West rail (x = +3.55, z = 2.4..8.6) aligns right beside pos (-277.0, 0.25, 5.6) [lx = +4.11, lz = +8.54]
+        for (const cxSide of [-3.05, 3.55]) {
+          const span = zBot - zTop;
+          const y0 = yTop + 0.36, y1 = yBot + 0.36;
+          const curbHyp = Math.hypot(span, y0 - y1);
+          const curbPitch = Math.atan2(y0 - y1, span);
+          add(clh, new THREE.BoxGeometry(0.28, 0.64, curbHyp), concLight, cxSide, (y0 + y1) / 2 - 0.32, (zTop + zBot) / 2, curbPitch, 0, 0);
+          // Single-bar galvanized handrail following ramp slope + vertical posts anchored solidly into curb
+          const rY0 = yTop + 0.98, rY1 = yBot + 0.98;
+          add(clh, new THREE.CylinderGeometry(0.028, 0.028, curbHyp, 8), steelMat, cxSide, (rY0 + rY1) / 2, (zTop + zBot) / 2, Math.PI / 2 + curbPitch, 0, 0);
+          for (let k = 0; k <= 4; k++) {
+            const zp = zTop + (k / 4) * span;
+            const yp = yTop * (1 - k / 4) + yBot * (k / 4);
+            add(clh, new THREE.CylinderGeometry(0.026, 0.026, 0.66, 6), steelMat, cxSide, yp + 0.66, zp);
+          }
+        }
+
+        // West apron safety railing returning from the ramp curb along the shrub/drop-off edge (x: 3.55 -> 10.6, z: 2.4)
+        {
+          const rx0 = 3.55, rx1 = 10.6, rSpan = rx1 - rx0, rzEdge = 2.4;
+          const [wx0, wz0] = toW(rx0, rzEdge), [wx1, wz1] = toW(rx1, rzEdge);
+          const ye0 = Math.max(yTop, heightAt(wx0, wz0)), ye1 = Math.max(yTop, heightAt(wx1, wz1));
+          const rSlope = Math.atan2(ye1 - ye0, rSpan);
+          const rLenW = Math.hypot(rSpan, ye1 - ye0);
+          add(clh, new THREE.BoxGeometry(rLenW, 1.10, 0.28), concLight, (rx0 + rx1) / 2, (ye0 + ye1) / 2 - 0.19, rzEdge, 0, 0, rSlope);
+          add(clh, new THREE.CylinderGeometry(0.028, 0.028, rLenW, 8), steelMat, (rx0 + rx1) / 2, (ye0 + ye1) / 2 + 0.98, rzEdge, 0, 0, Math.PI / 2 + rSlope);
+          for (let k = 0; k <= 4; k++) {
+            const xp = rx0 + (k / 4) * rSpan;
+            const yp = ye0 * (1 - k / 4) + ye1 * (k / 4);
+            add(clh, new THREE.CylinderGeometry(0.026, 0.026, 0.68, 6), steelMat, xp, yp + 0.65, rzEdge);
+          }
         }
       }
 
-      // 11e. Dense flat climbing green ivy clinging snugly to right brutalist wing + shrubs + purple feature tree
-      for (let i = 0; i < 28; i++) {
-        const col = i % 10, row = Math.floor(i / 10);
-        const ix = 11.2 + col * 1.45 + (row % 2) * 0.55;
-        const iy = yG + 8.3 - row * 1.25 - (col < 3 ? (3 - col) * 0.35 : 0) - ((i * 7) % 5) * 0.16;
-        if (iy < yG + 3.4) continue;
-        const r = 0.62 + ((i * 3) % 4) * 0.14;
-        add(clh, new THREE.DodecahedronGeometry(r, 1), i % 2 ? ivyBright : ivyDark, ix, iy, -1.38, 0, i * 0.7, 0, 1.35, 0.95, 0.14);
+      // 11e. Refined natural climbing ivy on right brutalist wing + shrubs + multi-cluster crimson tree + east recycling station
+      for (let i = 0; i < 36; i++) {
+        const col = i % 12, row = Math.floor(i / 12);
+        const ix = 11.4 + col * 1.18 + (row % 2) * 0.42;
+        const iy = yG + 8.3 - row * 1.05 - (col < 3 ? (3 - col) * 0.35 : 0) - ((i * 7) % 5) * 0.14;
+        if (iy < yG + 4.0) continue;
+        const r = 0.42 + ((i * 3) % 4) * 0.10;
+        add(clh, new THREE.DodecahedronGeometry(r, 1), i % 2 ? ivyBright : ivyDark, ix, iy, -1.40, 0, i * 0.8, 0, 1.25, 0.90, 0.12);
       }
-      // Shrub beds tucked behind right ramp & along left edge of entrance
-      add(clh, new THREE.BoxGeometry(16.0, 0.24, 3.2), soilMat, 14.5, yG + 0.12, 0.2);
-      for (let sx = 6.2; sx <= 21.5; sx += 2.1) {
-        const rad = 0.72 + ((Math.round(sx) * 7) % 3) * 0.22;
-        add(clh, new THREE.DodecahedronGeometry(rad, 1), (Math.round(sx) % 2) ? shrubMat : ivyDark, sx, yG + rad * 0.65, 0.6 + (sx % 1.2), 0, sx, 0, 1.25, 0.75, 1.05);
-        if (Math.round(sx) % 3 === 0) {
-          add(clh, new THREE.DodecahedronGeometry(0.28, 0), flowerMat, sx + 0.4, yG + 0.82, 1.35);
-        }
+      // Shrub beds tucked cleanly behind west railing & along east edge (never clipping ramp or Campus Walk)
+      add(clh, new THREE.BoxGeometry(16.0, 0.22, 2.1), soilMat, 13.5, yG + 0.11, 1.1);
+      for (let sx = 5.4; sx <= 21.5; sx += 2.0) {
+        const rad = 0.68 + ((Math.round(sx) * 7) % 3) * 0.16;
+        add(clh, new THREE.DodecahedronGeometry(rad, 1), (Math.round(sx) % 2) ? shrubMat : ivyDark, sx, yG + rad * 0.62, 1.25 + (sx % 0.6), 0, sx, 0, 1.20, 0.72, 0.95);
       }
-      // Left (east) edge shrubs framing the brick apron
-      for (let sx = -14.5; sx <= -5.5; sx += 2.2) {
-        const rad = 0.78 + (Math.abs(Math.round(sx)) % 3) * 0.22;
-        add(clh, new THREE.DodecahedronGeometry(rad, 1), (Math.abs(Math.round(sx)) % 2) ? shrubMat : ivyBright, sx, yG + rad * 0.68, 2.2 + (Math.abs(sx) % 1.4), 0, sx, 0, 1.2, 0.78, 1.0);
+      for (let sx = -14.5; sx <= -5.5; sx += 2.1) {
+        const rad = 0.76 + (Math.abs(Math.round(sx)) % 3) * 0.18;
+        add(clh, new THREE.DodecahedronGeometry(rad, 1), (Math.abs(Math.round(sx)) % 2) ? shrubMat : ivyBright, sx, yG + rad * 0.65, 2.0 + (Math.abs(sx) % 1.2), 0, sx, 0, 1.2, 0.75, 1.0);
       }
-      // Signature crimson-purple ornamental maple/plum tree on the far right (matching Photo 2!)
+      // Stainless-steel recycling station + blue bin tucked cleanly at east (left) apron edge (matching clh_ext_6.jpg)
+      {
+        const rx = -10.8, rz = 4.6;
+        const [wx, wz] = toW(rx, rz);
+        const yr = heightAt(wx, wz);
+        add(clh, new THREE.BoxGeometry(1.75, 1.18, 0.76), binSteel, rx, yr + 0.60, rz);
+        add(clh, new THREE.BoxGeometry(1.62, 0.72, 0.04), darkBronze, rx, yr + 0.56, rz + 0.39);
+        add(clh, new THREE.BoxGeometry(0.68, 0.62, 0.05), yorkRed, rx + 0.42, yr + 0.56, rz + 0.40);
+        add(clh, new THREE.BoxGeometry(1.05, 0.78, 0.68), binBlue, rx - 1.55, yr + 0.39, rz);
+      }
+      // Natural multi-clustered crimson-purple ornamental tree on the far right
       {
         const tx = 20.5, tz = 2.6;
         const [wx, wz] = toW(tx, tz);
         const yt = heightAt(wx, wz);
-        add(clh, new THREE.CylinderGeometry(0.16, 0.24, 3.2, 8), soilMat, tx, yt + 1.6, tz);
-        add(clh, new THREE.DodecahedronGeometry(2.6, 1), crimsonTree, tx, yt + 4.8, tz, 0, 0.4, 0, 1.15, 1.25, 1.1);
-        add(clh, new THREE.DodecahedronGeometry(1.9, 1), crimsonTree, tx + 1.2, yt + 6.4, tz - 0.4, 0, 1.2, 0, 1.0, 1.1, 1.0);
-        add(clh, new THREE.DodecahedronGeometry(1.8, 1), crimsonTree, tx - 1.1, yt + 6.0, tz + 0.3, 0, 2.1, 0, 1.0, 1.15, 1.0);
+        add(clh, new THREE.CylinderGeometry(0.12, 0.20, 3.0, 8), soilMat, tx, yt + 1.5, tz);
+        add(clh, new THREE.DodecahedronGeometry(1.85, 1), crimsonDark, tx, yt + 4.35, tz, 0, 0.4, 0, 1.15, 0.98, 1.10);
+        add(clh, new THREE.DodecahedronGeometry(1.45, 1), crimsonLight, tx + 1.05, yt + 5.15, tz - 0.35, 0, 1.2, 0, 1.05, 0.95, 1.00);
+        add(clh, new THREE.DodecahedronGeometry(1.38, 1), crimsonLight, tx - 0.98, yt + 4.95, tz + 0.38, 0, 2.1, 0, 1.05, 0.95, 1.05);
+        add(clh, new THREE.DodecahedronGeometry(1.22, 1), crimsonDark, tx + 0.15, yt + 5.85, tz + 0.10, 0, 0.9, 0, 1.10, 0.88, 1.00);
       }
 
-      // 11f. York University Red-and-White Wayfinding Sign ("Curtis Lecture Halls") + Black Modern Lamp Pole
+      // 11f. York University Wayfinding Sign ("Curtis Lecture Halls / 125 Campus Walk") + Black Modern Lamp Pole
       {
         const signC = document.createElement('canvas');
         signC.width = 256; signC.height = 384;
         const sc = signC.getContext('2d');
-        sc.fillStyle = '#f2f1ed'; sc.fillRect(0, 0, 256, 384);
-        sc.fillStyle = '#c8102e'; sc.fillRect(0, 0, 256, 98); // signature York Red header bar
-        sc.fillStyle = '#ffffff'; sc.fillRect(18, 18, 34, 48); // white York badge block
-        sc.fillStyle = '#c8102e'; sc.font = 'bold 28px sans-serif'; sc.fillText('Y', 26, 52);
-        sc.fillStyle = '#242629'; sc.font = 'bold 27px sans-serif';
-        sc.fillText('Curtis', 22, 152);
-        sc.fillText('Lecture Halls', 22, 188);
-        sc.fillStyle = '#75797f'; sc.font = '18px sans-serif';
-        sc.fillText('Campus Walk', 22, 232);
+        sc.fillStyle = '#f3f2ee'; sc.fillRect(0, 0, 256, 384);
+        sc.fillStyle = '#b91c2e'; sc.fillRect(0, 0, 256, 102); // York Red header bar
+        // White-bordered red "YORK U" badge mounted top-right (matching clh_ext_6.jpg)
+        sc.fillStyle = '#ffffff'; sc.fillRect(184, 14, 54, 72);
+        sc.fillStyle = '#b91c2e'; sc.fillRect(191, 28, 40, 44);
+        sc.fillStyle = '#ffffff'; sc.font = 'bold 28px sans-serif'; sc.textAlign = 'center'; sc.fillText('U', 211, 60);
+        sc.fillStyle = '#b91c2e'; sc.font = 'bold 11px sans-serif'; sc.fillText('YORK', 211, 25);
+        // Right-aligned dark-charcoal building title + "125 Campus Walk" address
+        sc.textAlign = 'right';
+        sc.fillStyle = '#1f2226'; sc.font = 'bold 28px sans-serif';
+        sc.fillText('Curtis', 238, 162);
+        sc.fillText('Lecture Halls', 238, 198);
+        sc.fillStyle = '#4a4e54'; sc.font = 'bold 18px sans-serif';
+        sc.fillText('125 Campus Walk', 238, 256);
         sc.strokeStyle = '#d4d2cc'; sc.lineWidth = 4; sc.strokeRect(2, 2, 252, 380);
         const signMat = texMat(signC, { side: THREE.DoubleSide });
 
         const sx = 9.4, sz = 7.4;
         const [wx, wz] = toW(sx, sz);
         const ys = heightAt(wx, wz);
-        add(clh, new THREE.CylinderGeometry(0.05, 0.055, 3.35, 8), steelMat, sx, ys + 1.67, sz);
-        add(clh, new THREE.BoxGeometry(0.92, 1.28, 0.06), concLight, sx + 0.48, ys + 2.58, sz);
-        add(clh, new THREE.PlaneGeometry(0.88, 1.24), signMat, sx + 0.48, ys + 2.58, sz + 0.036);
-        add(clh, new THREE.PlaneGeometry(0.88, 1.24), signMat, sx + 0.48, ys + 2.58, sz - 0.036, 0, Math.PI, 0);
+        // Circular base flange + stout pale-grey steel pole + twin side-clamping brackets
+        add(clh, new THREE.CylinderGeometry(0.14, 0.16, 0.08, 12), steelMat, sx, ys + 0.04, sz);
+        add(clh, new THREE.CylinderGeometry(0.055, 0.06, 3.45, 10), steelMat, sx, ys + 1.72, sz);
+        add(clh, new THREE.BoxGeometry(0.16, 0.09, 0.14), concDark, sx - 0.04, ys + 3.04, sz);
+        add(clh, new THREE.BoxGeometry(0.16, 0.09, 0.14), concDark, sx - 0.04, ys + 2.12, sz);
+        add(clh, new THREE.BoxGeometry(0.96, 1.32, 0.06), concLight, sx - 0.52, ys + 2.58, sz);
+        add(clh, new THREE.PlaneGeometry(0.92, 1.28), signMat, sx - 0.52, ys + 2.58, sz + 0.036);
+        add(clh, new THREE.PlaneGeometry(0.92, 1.28), signMat, sx - 0.52, ys + 2.58, sz - 0.036, 0, Math.PI, 0);
       }
       {
-        const lx = 3.2, lz = 7.9;
+        const lx = -4.2, lz = 7.6;
         const [wx, wz] = toW(lx, lz);
         const yl = heightAt(wx, wz);
-        const lampHeadGlow = styleMat('#dcd6c8', '#efe8d8', yl + 4.8, yl + 5.6, { shadeScale: 0.15, nightGlow: '#544124' });
+        const lampHeadGlow = styleMat('#dcd6c8', '#efe8d8', yl + 4.8, yl + 5.6, { shadeScale: 0.15, nightGlow: '#4e3c22' });
         add(clh, new THREE.CylinderGeometry(0.075, 0.095, 5.45, 10), blackPole, lx, yl + 2.72, lz);
         add(clh, new THREE.CylinderGeometry(0.32, 0.24, 0.22, 12), blackPole, lx, yl + 5.52, lz);
         add(clh, new THREE.CylinderGeometry(0.18, 0.14, 0.08, 10), lampHeadGlow, lx, yl + 5.38, lz);
